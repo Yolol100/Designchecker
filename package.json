@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test dist/tests/*.test.js && node --test scripts/public-page-protection.test.mjs",
+    "test": "node --test dist/tests/*.test.js && node --test scripts/public-page-protection.test.mjs && node --test scripts/lead-batch-dom.test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "command": "node scripts/run-command.mjs",
     "healthcheck": "npm run build --silent && node scripts/run-healthcheck.mjs",

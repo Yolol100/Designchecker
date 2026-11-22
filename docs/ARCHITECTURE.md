@@ -26,7 +26,7 @@ De ontvangende Skill interpreteert het bewijs. Website QA blijft eigenaar van on
 - `Yolol100/seochecker` — volledige technische SEO-crawl en regressiebundel.
 - `Yolol100/elementorjson` — importer-roundtrip, pinned Elementor-runtime en native Kit-contracten.
 - `Yolol100/programmeren` — WordPress-code-, dependency-, Plugin Check- en controlled-runtime-audit.
-- `Yolol100/Leadscanner` — expliciet buiten deze simplificatie.
+- `Yolol100/Leadscanner` — bedrijfsontdekking, officiële bronverificatie en privéregisters. De controller kan aanvullend visueel bewijs bij Design aanvragen; Designchecker heeft geen eigen leadkwalificatie- of verkooproute.
 - `Yolol100/wordpressconnector` — live WordPress read/write/rollback.
 
 Alleen `Yolol100/Checklist` is een consolidatiekandidaat. Die route blijft actief totdat Designchecker aantoonbaar dezelfde raw evidence, formele manifestfinalisatie, privacyguards, request/run-correlatie en Website-QA-acceptatie levert. Zie `CHECKLIST-MIGRATION.md`.

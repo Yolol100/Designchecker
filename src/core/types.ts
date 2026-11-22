@@ -3,7 +3,6 @@ export type Owner =
   | 'seo'
   | 'elementor'
   | 'wordpressqualityarchitect'
-  | 'leads'
   | 'website-qa-checklist'
   | 'webactueel-workflow';
 

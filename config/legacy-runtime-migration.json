@@ -21,7 +21,7 @@
       "project_id": "project-leads",
       "runtime_status": "owner-repository-only",
       "execution_status": "not-formally-replaced",
-      "reason": "Use the registered owner repository. The unused standalone Designchecker script was removed; native bounded observation helpers do not replace owner runtime evidence."
+      "reason": "Use Leadscanner for discovery, official-source verification and private suppression/register handling. The unused Designchecker lead-inspection helper and its advertised routes were removed. When a verified lead needs visual evidence, the controller assigns that task to Design using the existing Design-only route."
     },
     {
       "legacy_repository": "Yolol100/elementorjson",

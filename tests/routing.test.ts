@@ -37,7 +37,9 @@ test('skill, capability and repository-native tool routing registries are intern
   const wp = skillMap.get('wordpressqualityarchitect') as any;
   assert.ok(wp.aliases.includes('programmeren'));
   assert.ok(wp.aliases.includes('snippet'));
-  assert.ok((skillMap.get('leads') as any).aliases.includes('lead'));
+  assert.equal(skillMap.has('leads'), false, 'Lead discovery belongs to Leadscanner');
+  assert.ok(!capabilities.capabilities.some((item: any) => item.consumers.includes('leads')));
+  assert.ok(!routing.routes.some((item: any) => item.domain_owner === 'leads'));
   assert.ok((skillMap.get('website-qa-checklist') as any).aliases.includes('checklist'));
 });
 

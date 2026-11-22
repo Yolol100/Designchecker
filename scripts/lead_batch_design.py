@@ -111,8 +111,12 @@ def run(*, session=None, robots_fetch=None, browser_runner=None):
             if not batch:
                 return []
             source = Path(__file__).with_name("lead-batch-dom.mjs")
+            # Browser child process receives NO Sheets keys, GitHub token or other secrets.
+            browser_env = {key: os.environ[key] for key in
+                           ("PATH", "HOME", "TMPDIR", "PLAYWRIGHT_BROWSERS_PATH")
+                           if key in os.environ}
             result = subprocess.run(
-                ["node", str(source)], input=json.dumps(batch),
+                ["node", str(source)], input=json.dumps(batch), env=browser_env,
                 capture_output=True, text=True, timeout=158*60, check=False)
             if result.returncode != 0:
                 raise RuntimeError("private_browser_runtime_failed")

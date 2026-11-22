@@ -44,6 +44,7 @@ export function findBookingRouteCandidates(links: ReadonlyArray<{ text: string; 
   const matches: Array<{ linkIndex: number; label: string; source: 'visible_anchor' }> = [];
   for (let index = 0; index < links.length && matches.length < limit; index += 1) {
     const link = links[index];
+    if (!link) continue;
     const label = [link.text, link.ariaLabel ?? ''].join(' ').replace(/\s+/g, ' ').trim();
     if (!label || BOOKING_ROUTE_INFO_ONLY.test(label) || !BOOKING_ROUTE_TEXT.test(label)) continue;
     try {

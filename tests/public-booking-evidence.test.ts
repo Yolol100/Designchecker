@@ -23,7 +23,10 @@ test('booking detection does not infer problems from absent or informational lin
     { text: 'Bekijk de contactpagina', ariaLabel: null, href: 'https://example.com/contact' },
     { text: 'Veelgestelde vragen over reserveren', ariaLabel: null, href: 'https://example.com/faq' },
     { text: 'Reserveren', ariaLabel: null, href: 'javascript:alert(1)' },
-    { text: 'Book now', ariaLabel: null, href: 'http://username:password@example.com/path' }
+    { text: 'Book now', ariaLabel: null, href: 'http://username:password@example.com/path' },
+    { text: 'Reserveer nu', ariaLabel: null, href: 'http://127.0.0.1/admin' },
+    { text: 'Reserveer', ariaLabel: null, href: 'http://localhost/private' },
+    { text: 'Book now', ariaLabel: null, href: 'http://169.254.169.254/latest/meta-data/' }
   ]), []);
 });
 

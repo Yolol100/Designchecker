@@ -3,7 +3,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { evidence } from '../core/evidence.js';
 import { STABLE_SCREENSHOT_OPTIONS, SCREENSHOT_STABILITY_NOTE } from '../core/screenshot.js';
-import { assertSafeTarget } from '../core/url.js';
+import { assertSafeTarget, isBlockedAddress } from '../core/url.js';
 import { collectSourceAssetInventory } from '../core/source-inventory.js';
 import { assessRenderedPageViability, detectPublicPageAccessBarrier, hydrateLazyContentForVisualCapture, installNetworkGuard, navigateReadOnlyPage, VISUAL_READINESS_POLICY, withPage } from '../core/browser.js';
 import type { Owner, ViewportSpec } from '../core/types.js';
@@ -32,6 +32,34 @@ export const SOCIAL_HOSTS = [
 export function isKnownSocialHostname(hostname: string) {
   const normalized = hostname.toLowerCase().replace(/^www\./, '');
   return SOCIAL_HOSTS.some((host) => normalized === host || normalized.endsWith('.' + host));
+}
+
+const BOOKING_ROUTE_TEXT = /\b(?:reserveren|reserveer(?:\s+nu|\s+online)?|boek(?:\s+nu|\s+online|\s+een)?|(?:maak|plan)\s+(?:een\s+|je\s+)?afspraak|afspraak\s+maken|book\s+(?:now|online|a\s+table|an?\s+appointment)|make\s+(?:an?\s+)?appointment|schedule\s+(?:an?\s+)?(?:call|appointment))\b/i;
+const BOOKING_ROUTE_INFO_ONLY = /voorwaarden|condition|policy|privacy|annuleer|annuleren|cancel|faq|veelgestelde\s+vragen/i;
+
+/** Visible links only: discovery hints, never proof a reservation works. No page requests. */
+export function findBookingRouteCandidates(links: ReadonlyArray<{ text: string; ariaLabel?: string | null; href: string }>, max = 12) {
+  const limit = Number.isFinite(max) ? Math.max(0, Math.min(12, Math.floor(max))) : 12;
+  const seen = new Set<string>();
+  const matches: Array<{ linkIndex: number; label: string; source: 'visible_anchor' }> = [];
+  for (let index = 0; index < links.length && matches.length < limit; index += 1) {
+    const link = links[index];
+    if (!link) continue;
+    const label = [link.text, link.ariaLabel ?? ''].join(' ').replace(/\s+/g, ' ').trim();
+    if (!label || BOOKING_ROUTE_INFO_ONLY.test(label) || !BOOKING_ROUTE_TEXT.test(label)) continue;
+    try {
+      const href = new URL(link.href);
+      if (!['http:', 'https:'].includes(href.protocol) || href.username || href.password) continue;
+      const hostname = href.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      if (hostname === 'localhost' || hostname.endsWith('.localhost') || isBlockedAddress(hostname)) continue;
+      if (seen.has(href.href)) continue;
+      seen.add(href.href);
+      matches.push({ linkIndex: index, label: label.slice(0, 100), source: 'visible_anchor' });
+    } catch {
+      // A broken URL is not a visitable booking route.
+    }
+  }
+  return matches;
 }
 
 const ORGANIZATION_SCHEMA_TYPES = new Set([
@@ -241,6 +269,7 @@ export async function inspectDesign(target: string, owner: Owner = 'design', too
     const sourceAssets = await collectSourceAssetInventory(page);
     const jsonLdBlocks = await page.locator('script[type="application/ld+json"]').allTextContents();
     const structuredSocialLinks = collectStructuredSocialLinks(jsonLdBlocks, new URL(page.url()).hostname);
+    const bookingRouteCandidates = findBookingRouteCandidates(rendered.links);
     const socialLinkCandidates = new Map<string, Record<string, unknown>>();
 
     for (const link of rendered.socialLinks) {
@@ -258,10 +287,12 @@ export async function inspectDesign(target: string, owner: Owner = 'design', too
       ...rendered,
       sourceAssets,
       structuredSocialLinks,
+      bookingRouteCandidates,
       socialLinkCandidates: [...socialLinkCandidates.values()],
       counts: {
         ...rendered.counts,
         structuredSocialLinksCaptured: structuredSocialLinks.length,
+        bookingRouteCandidatesCaptured: bookingRouteCandidates.length,
         socialLinkCandidatesCaptured: socialLinkCandidates.size
       }
     };
@@ -280,6 +311,7 @@ export async function inspectDesign(target: string, owner: Owner = 'design', too
       'Rendered-page inspection plus official-site JSON-LD identity-link inspection only.',
       'Source asset evidence is bounded, query-redacted and not a complete site crawl, media license or WordPress attachment identity.',
       'Social candidates may come from visible rendered anchors or Organization-like JSON-LD sameAs values whose url/@id resolves to the inspected site. Visiting the linked profile is still required to verify current public activity.',
+      'Booking route candidates use existing visible links only, require manual URL/flow verification and never submit a booking, payment or form.',
       'Does not prove usability, conversion uplift, WCAG conformance, or correct behavior on all states/devices.'
     ]
   });

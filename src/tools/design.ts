@@ -3,7 +3,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { evidence } from '../core/evidence.js';
 import { STABLE_SCREENSHOT_OPTIONS, SCREENSHOT_STABILITY_NOTE } from '../core/screenshot.js';
-import { assertSafeTarget } from '../core/url.js';
+import { assertSafeTarget, isBlockedAddress } from '../core/url.js';
 import { collectSourceAssetInventory } from '../core/source-inventory.js';
 import { assessRenderedPageViability, detectPublicPageAccessBarrier, hydrateLazyContentForVisualCapture, installNetworkGuard, navigateReadOnlyPage, VISUAL_READINESS_POLICY, withPage } from '../core/browser.js';
 import type { Owner, ViewportSpec } from '../core/types.js';
@@ -50,6 +50,8 @@ export function findBookingRouteCandidates(links: ReadonlyArray<{ text: string; 
     try {
       const href = new URL(link.href);
       if (!['http:', 'https:'].includes(href.protocol) || href.username || href.password) continue;
+      const hostname = href.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+      if (hostname === 'localhost' || hostname.endsWith('.localhost') || isBlockedAddress(hostname)) continue;
       if (seen.has(href.href)) continue;
       seen.add(href.href);
       matches.push({ linkIndex: index, label: label.slice(0, 100), source: 'visible_anchor' });

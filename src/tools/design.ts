@@ -34,8 +34,8 @@ export function isKnownSocialHostname(hostname: string) {
   return SOCIAL_HOSTS.some((host) => normalized === host || normalized.endsWith('.' + host));
 }
 
-const BOOKING_ROUTE_TEXT = /\\b(?:reserveren|reserveer(?:\\s+nu|\\s+online)?|boek(?:\\s+nu|\\s+online|\\s+een)?|(?:maak|plan)\\s+(?:een\\s+|je\\s+)?afspraak|afspraak\\s+maken|book\\s+(?:now|online|a\\s+table|an?\\s+appointment)|make\\s+(?:an?\\s+)?appointment|schedule\\s+(?:an?\\s+)?(?:call|appointment))\\b/i;
-const BOOKING_ROUTE_INFO_ONLY = /voorwaarden|condition|policy|privacy|annuleer|annuleren|cancel|faq|veelgestelde\\s+vragen/i;
+const BOOKING_ROUTE_TEXT = /\b(?:reserveren|reserveer(?:\s+nu|\s+online)?|boek(?:\s+nu|\s+online|\s+een)?|(?:maak|plan)\s+(?:een\s+|je\s+)?afspraak|afspraak\s+maken|book\s+(?:now|online|a\s+table|an?\s+appointment)|make\s+(?:an?\s+)?appointment|schedule\s+(?:an?\s+)?(?:call|appointment))\b/i;
+const BOOKING_ROUTE_INFO_ONLY = /voorwaarden|condition|policy|privacy|annuleer|annuleren|cancel|faq|veelgestelde\s+vragen/i;
 
 /** Visible links only: discovery hints, never proof a reservation works. No page requests. */
 export function findBookingRouteCandidates(links: ReadonlyArray<{ text: string; ariaLabel?: string | null; href: string }>, max = 12) {
@@ -44,7 +44,7 @@ export function findBookingRouteCandidates(links: ReadonlyArray<{ text: string; 
   const matches: Array<{ linkIndex: number; label: string; source: 'visible_anchor' }> = [];
   for (let index = 0; index < links.length && matches.length < limit; index += 1) {
     const link = links[index];
-    const label = [link.text, link.ariaLabel ?? ''].join(' ').replace(/\\s+/g, ' ').trim();
+    const label = [link.text, link.ariaLabel ?? ''].join(' ').replace(/\s+/g, ' ').trim();
     if (!label || BOOKING_ROUTE_INFO_ONLY.test(label) || !BOOKING_ROUTE_TEXT.test(label)) continue;
     try {
       const href = new URL(link.href);

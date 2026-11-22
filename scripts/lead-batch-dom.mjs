@@ -65,6 +65,8 @@ function sameOfficialHost(original, finalUrl) {
 async function inspectOne(browser, input) {
   const target = validUrl(input.url);
   if (!target) return {key: input.key, status: 'NIET_VERIFIEERBAAR', reason: 'invalid_official_url'};
+  try { await assertPublicUrl(target.href, {allowQuery:false}); }
+  catch { return {key: input.key, status: 'NIET_VERIFIEERBAAR', reason: 'dns_or_public_url_unavailable'}; }
   const views = [];
   for (const viewport of VIEWPORTS) {
     let context;
@@ -151,11 +153,8 @@ export async function auditBatch(entries) {
       new Set(entries.map(x => x.key)).size !== entries.length) {
     throw Error('invalid_batch');
   }
-  // Public-only preflight before the browser creates any context.
-  for (const entry of entries) {
-    const target = validUrl(entry.url);
-    if (target) await assertPublicUrl(target.href, {allowQuery:false});
-  }
+  // Each URL receives an independent public-IP preflight inside inspectOne.
+  // One bad DNS result must not block the remaining verified companies.
   const proxy = await startPublicNetworkProxy();
   let browser;
   try {

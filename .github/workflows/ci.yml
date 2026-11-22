@@ -32,6 +32,12 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm test
+      - name: Test zero-cost private lead UX gates without network
+        env:
+          PYTHONPATH: scripts
+        run: |
+          python3 -m py_compile scripts/lead_batch_design.py tests/test_lead_batch_design.py
+          python3 -m unittest discover -s tests -p 'test_lead_batch_design.py' -v
       - name: Validate active direct command runner
         run: node --check scripts/run-command.mjs
       - name: Validate public responsive website runner

@@ -1,0 +1,91 @@
+name: Private owner lead batch UX and booking evidence
+
+on:
+  workflow_call:
+    inputs:
+      lead_goal:
+        required: true
+        type: string
+      designchecker_ref:
+        description: Immutable Designchecker source commit
+        required: true
+        type: string
+      seochecker_ref:
+        description: Immutable SEO technical evidence and private writer code
+        required: true
+        type: string
+    secrets:
+      GOOGLE_SERVICE_ACCOUNT_JSON:
+        required: true
+      LEAD_REGISTRY_SERVICE_ACCOUNT_JSON:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-design-audit-${{ github.repository }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  audit:
+    if: >-
+      github.repository == 'Yolol100/Leadscanner' &&
+      github.event_name == 'issue_comment' &&
+      github.event.issue.number == 1720 &&
+      !github.event.issue.pull_request &&
+      github.event.comment.user.login == 'Yolol100' &&
+      startsWith(github.event.comment.body, 'LEADS_CHAT_V2:VERIFIED_GOAL_') &&
+      contains(fromJSON('["100","200","300"]'), inputs.lead_goal)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout immutable UX capability
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Yolol100/Designchecker
+          ref: ${{ inputs.designchecker_ref }}
+          path: designchecker
+          persist-credentials: false
+      - name: Checkout exact originating Leadscanner code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Yolol100/Leadscanner
+          ref: ${{ github.sha }}
+          path: leadscanner
+          persist-credentials: false
+      - name: Checkout pinned SEO proof and private Sheets writer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Yolol100/seochecker
+          ref: ${{ inputs.seochecker_ref }}
+          path: seochecker
+          persist-credentials: false
+      - name: Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22.23.2'
+          package-manager-cache: false
+      - name: Install locked read-only browser tooling
+        working-directory: designchecker
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - name: Python for private-source verification
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14.7'
+      - name: Install existing Google Sheets credentials dependency
+        run: python3 -m pip install -r leadscanner/requirements.txt
+      - name: Verify private source, robots, responsive layout, CTA and booking without contact or cost
+        env:
+          PYTHONPATH: ${{ github.workspace }}/leadscanner/scripts:${{ github.workspace }}/seochecker/scripts:${{ github.workspace }}/designchecker/scripts
+          EXPECTED_LEAD_GOAL: ${{ inputs.lead_goal }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          LEAD_REGISTRY_SERVICE_ACCOUNT_JSON: ${{ secrets.LEAD_REGISTRY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 -m py_compile designchecker/scripts/lead_batch_design.py
+          python3 designchecker/scripts/lead_batch_design.py

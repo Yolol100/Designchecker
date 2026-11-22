@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import net from 'node:net';
+import { isProtectionInterstitial, classifyReadOnlyObservation } from './public-page-protection.mjs';
 
 const requestPath = process.argv[2];
 const validateOnly = process.argv.includes('--validate-only');
@@ -195,6 +196,13 @@ try {
         if (viewport.name === 'mobile-390') item.mobile_menu_candidates = dom.menuCandidates;
         item.page_error_count = errors.length;
         item.blocked_write_requests = blockedWrites;
+        if (isProtectionInterstitial(dom.meta.title)) {
+          item.readonly_gate = 'challenge';
+          item.signals.push('protection interstitial: target page not inspected');
+          const protection = new Error('Protection interstitial');
+          protection.name = 'ProtectionInterstitial';
+          throw protection;
+        }
         if (visualLayoutEnabled) {
           try {
             item.visual_layout = await captureVisualLayout(page, { width: viewport.width, height: viewport.height });
@@ -251,10 +259,17 @@ try {
             }
           }
         }
-        item.outcome = item.http_status && item.http_status < 400 ? 'observed' : 'error';
+        item.blocked_write_requests = blockedWrites;
+        item.readonly_gate = classifyReadOnlyObservation({
+          httpStatus: item.http_status, title: dom.meta.title, blockedWrites
+        });
+        if (blockedWrites && !item.signals.includes('page attempted blocked non-GET/HEAD requests')) {
+          item.signals.push('page attempted blocked non-GET/HEAD requests');
+        }
+        item.outcome = item.readonly_gate === 'observed' ? 'observed' : 'error';
       } catch (error) {
         item.outcome = 'error';
-        item.signals.push('browser execution error');
+        if (error?.name !== 'ProtectionInterstitial') item.signals.push('browser execution error');
         item.error_type = error?.name || 'Error';
       } finally {
         await context?.close().catch(() => {});

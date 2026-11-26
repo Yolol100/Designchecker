@@ -10,12 +10,14 @@ on:
       - '.github/workflows/run-website-qa.yml'
       - '.github/workflows/finalize-website-qa.yml'
       - '.github/workflows/checklist-parity.yml'
+      - 'scripts/run-lighthouse-six.sh'
   pull_request:
     paths:
       - 'legacy/checklist/**'
       - '.github/workflows/run-website-qa.yml'
       - '.github/workflows/finalize-website-qa.yml'
       - '.github/workflows/checklist-parity.yml'
+      - 'scripts/run-lighthouse-six.sh'
       - 'src/core/browser.ts'
 
 permissions:

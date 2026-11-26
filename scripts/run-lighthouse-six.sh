@@ -20,11 +20,16 @@ done
 node --input-type=module <<'JS'
 import {readFile} from 'node:fs/promises';
 import {summarizeLighthouseRuns} from './legacy/checklist/src/lighthouse-summary.js';
+const lockedVersion = JSON.parse(await readFile('package-lock.json', 'utf8')).packages?.['node_modules/lighthouse']?.version;
+const installed = JSON.parse(await readFile('node_modules/lighthouse/package.json', 'utf8'));
+if (typeof lockedVersion !== 'string' || !lockedVersion || installed.name !== 'lighthouse' || installed.version !== lockedVersion) {
+  throw new Error('Lighthouse installed version does not match package-lock.json');
+}
 for (const profile of ['desktop','mobile']) {
   const folder = profile === 'desktop' ? '.lighthouseci-desktop' : '.lighthouseci';
   const reports = await Promise.all([1,2,3].map(async (i) => JSON.parse(await readFile(`${folder}/lhr-${i}.json`, 'utf8'))));
   const summary = summarizeLighthouseRuns(reports, profile);
-  if (summary.lighthouse_version !== '13.4.1' || summary.sample_count !== 3) throw new Error('Invalid Lighthouse CLI report contract');
+  if (summary.lighthouse_version !== lockedVersion || summary.sample_count !== 3) throw new Error('Invalid Lighthouse CLI report contract');
   console.log(`Verified ${profile}: 3 Lighthouse reports, median and spread`);
 }
 JS

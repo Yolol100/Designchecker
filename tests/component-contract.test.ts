@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   assessCarouselContract,
   assessClickOnlyMenu,
-  assessResponsiveOverflow
+  assessResponsiveOverflow,
+  assessSearchStates,
+  assessSharedChoices,
+  assessDistinctMarkers
 } from '../src/core/component-contract.js';
 
 const twoUp = {
@@ -86,4 +89,36 @@ test('responsive overflow catches excessive document width', () => {
     { viewportWidth: 1440, documentWidth: 1440 }
   ]).status, 'passed');
   assert.equal(assessResponsiveOverflow([]).status, 'needs_interaction_test');
+});
+
+test('scoped search rejects duplicate forms only in the declared search task', () => {
+  const rows = [
+    { state: 'hits' as const, visibleScopedForms: 1, submittedAndResultVerified: true },
+    { state: 'empty' as const, visibleScopedForms: 1, submittedAndResultVerified: true },
+    { state: 'retry' as const, visibleScopedForms: 1, submittedAndResultVerified: true }
+  ];
+  assert.equal(assessSearchStates(rows).status, 'passed');
+  assert.equal(assessSearchStates(rows.map(r => r.state==='empty'?{...r, visibleScopedForms:2}:r)).status,'failed');
+  assert.equal(assessSearchStates(rows.slice(0,2)).status,'needs_interaction_test');
+  assert.equal(assessSearchStates(rows.map(r=>({...r,submittedAndResultVerified:null}))).status,'needs_interaction_test');
+  assert.equal(assessSearchStates([...rows,rows[0]]).status,'failed');
+});
+
+test('shared visual/list choices require unique IDs, identical destinations and followed links', () => {
+  const rows = [{id:'a',destination:'/regions/a'},{id:'b',destination:'/regions/b'}];
+  assert.equal(assessSharedChoices(rows,rows,['a','b']).status,'passed');
+  assert.equal(assessSharedChoices(rows,rows).status,'needs_interaction_test');
+  assert.equal(assessSharedChoices(rows,rows,['a']).status,'needs_interaction_test');
+  assert.equal(assessSharedChoices(rows,[rows[0]],['a']).status,'failed');
+  assert.equal(assessSharedChoices(rows,[rows[0],{id:'b',destination:'/wrong'}],['a','b']).status,'failed');
+  assert.equal(assessSharedChoices(rows,[...rows,rows[0]],['a','b']).status,'failed');
+});
+
+test('explicit distinct marker contract rejects overlapping measured boxes', () => {
+  const a={id:'a',left:0,top:0,right:20,bottom:20};
+  const b={id:'b',left:20,top:0,right:40,bottom:20};
+  assert.equal(assessDistinctMarkers([a,b]).status,'passed');
+  assert.equal(assessDistinctMarkers([a,{...b,left:19}]).status,'failed');
+  assert.equal(assessDistinctMarkers([]).status,'needs_interaction_test');
+  assert.equal(assessDistinctMarkers([a,{...b,right:NaN}]).status,'failed');
 });

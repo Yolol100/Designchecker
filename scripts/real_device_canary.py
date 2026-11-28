@@ -41,7 +41,15 @@ def identifier(value):
     return value
 
 def transport(method, url, body, auth):
-    if not (url.startswith(HUB+"/session") or url.startswith(API)):
+    session_path = re.escape(HUB) + r"/session/[A-Za-z0-9-]{8,128}"
+    allowed = (
+        (method == "POST" and url == HUB + "/session") or
+        (method == "POST" and re.fullmatch(session_path + r"/(?:timeouts|url)", url)) or
+        (method == "GET" and re.fullmatch(session_path + r"/(?:url|title)", url)) or
+        (method == "DELETE" and re.fullmatch(session_path, url)) or
+        (method == "GET" and re.fullmatch(re.escape(API) + r"[A-Za-z0-9-]{8,128}\.json", url))
+    )
+    if not allowed:
         raise Blocked("UNSUPPORTED_ENDPOINT")
     req = Request(url,data=None if body is None else json.dumps(body).encode(),
                   headers={"Authorization":auth,"Accept":"application/json","Content-Type":"application/json"},
@@ -65,23 +73,31 @@ def transport(method, url, body, auth):
         raise Blocked("PROVIDER_ERROR")
     return data
 
-def correlate(metadata, session, platform, device, version):
+def correlate(metadata, session, platform, device, version, returned_caps=None):
     row=metadata.get("automation_session")
     if not isinstance(row,dict):
         raise Blocked("MISSING_PROVIDER_METADATA")
     if row.get("hashed_id")!=session or str(row.get("os","")).lower()!=platform or row.get("device")!=device:
         raise Blocked("DEVICE_MISMATCH")
-    actual=str(row.get("os_version",""))
-    if actual!=version and not actual.startswith(version+"."):
+    actual=row.get("os_version")
+    if not isinstance(actual,str) or not re.fullmatch(r"[0-9]{1,2}(\.[0-9]{1,2}){0,2}",actual) or (actual!=version and not actual.startswith(version+".")):
         raise Blocked("OS_VERSION_MISMATCH")
     expected="safari" if platform=="ios" else "chrome"
-    if str(row.get("browser","")).lower()!=expected:
+    caps = returned_caps if isinstance(returned_caps,dict) else {}
+    observed = [("session_metadata",row.get("browser")),("webdriver_returned_capabilities",caps.get("browserName"))]
+    observed = [(origin,name) for origin,name in observed if name is not None and name != ""]
+    if not observed or any(not isinstance(name,str) or name.lower()!=expected for _,name in observed):
         raise Blocked("BROWSER_UNCONFIRMED")
+    versions = [v for v in (row.get("browser_version"),caps.get("browserVersion")) if v is not None and v != ""]
+    if any(not isinstance(v,str) or not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){0,4}",v) for v in versions):
+        raise Blocked("INVALID_BROWSER_VERSION")
+    browser_version = versions[0] if versions else None
     if row.get("status") not in ("done","passed","completed"):
         raise Blocked("SESSION_NOT_COMPLETED")
     # Provider metadata confirms device identity, not independent hardware attestation.
     return {"evidence_class":"provider_device_metadata","platform":platform,"device":device,
-            "os_version":actual,"browser":expected,"browser_version":row.get("browser_version"),
+            "os_version":actual,"browser":expected,"browser_version":browser_version,
+            "browser_evidence_sources":[origin for origin,_ in observed],
             "session_sha256":hashlib.sha256(session.encode()).hexdigest(),
             "physical_hardware_independently_verified":False}
 
@@ -102,7 +118,7 @@ def run(platform,device,version,auth,request=transport):
             raise Blocked("FIXTURE_MISMATCH")
     finally:
         request("DELETE",endpoint,None,auth)
-    result=correlate(request("GET",API+session+".json",None,auth),session,platform,device,version)
+    result=correlate(request("GET",API+session+".json",None,auth),session,platform,device,version,value.get("capabilities"))
     result.update({"status":"FIXTURE_OBSERVED","target":"fixed_public_example",
                    "client_site_tested":False,"full_qa_pass":False})
     return result

@@ -31,6 +31,24 @@ class TestCanary(unittest.TestCase):
             m=meta();m["automation_session"][field]=value
             with self.assertRaises(c.Blocked):
                 c.correlate(m,SESSION,"ios","iPhone 15","17")
+    def test_documented_mobile_null_browser(self):
+        # The official Automate sample returns null browser and version for mobile.
+        m=meta(); m["automation_session"].update(os="android",device="Samsung Galaxy S8",os_version="7.0",browser=None,browser_version=None)
+        with self.assertRaises(c.Blocked):
+            c.correlate(m,SESSION,"android","Samsung Galaxy S8","7")
+        r=c.correlate(m,SESSION,"android","Samsung Galaxy S8","7",{"browserName":"chrome","browserVersion":"84.0"})
+        self.assertEqual(r["browser_evidence_sources"],["webdriver_returned_capabilities"])
+        self.assertEqual(r["browser_version"],"84.0")
+        with self.assertRaises(c.Blocked):
+            c.correlate(m,SESSION,"android","Samsung Galaxy S8","7",{"browserName":"safari"})
+        with self.assertRaises(c.Blocked):
+            c.correlate(meta(),SESSION,"ios","iPhone 15","17",{"browserName":"chrome"})
+        with self.assertRaises(c.Blocked):
+            c.correlate(meta(),SESSION,"ios","iPhone 15","17",{"browserVersion":"https://secret.example/"})
+    def test_transport_endpoint_allowlist(self):
+        for method,url in [("GET",c.HUB+"/session-extra"),("PUT",c.API+SESSION+".json"),("GET",c.API+"../other"),("POST",c.HUB+"/session/"+SESSION+"/execute/sync")]:
+            with self.subTest(method=method,url=url),self.assertRaises(c.Blocked):
+                c.transport(method,url,None,"synthetic")
     def test_offline_and_ci(self):
         a=["--platform","ios","--device","iPhone 15","--os-version","17"]
         with patch.object(c,"run",side_effect=AssertionError("network")),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):

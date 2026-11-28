@@ -48,3 +48,5 @@ jobs:
         run: node --check scripts/run-healthcheck.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
+      - name: Test optional real-device canary offline
+        run: python3 -m unittest discover -s tests -p test_real_device_canary.py -v

@@ -1,0 +1,64 @@
+import contextlib
+import io
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+import real_device_canary as c
+
+SESSION="fixture123"
+def meta():
+    return {"automation_session":{"hashed_id":SESSION,"os":"ios","device":"iPhone 15","os_version":"17.2","browser":"safari","status":"done","public_url":"secret-url"}}
+
+class TestCanary(unittest.TestCase):
+    def test_caps(self):
+        for p,d,b in [("ios","iPhone 15","safari"),("android","Samsung Galaxy S20","chrome")]:
+            cap=c.capabilities(p,d,"17")
+            self.assertEqual(cap["browserName"],b)
+            self.assertTrue(cap["bstack:options"]["realMobile"])
+            self.assertFalse(cap["bstack:options"]["local"])
+    def test_invalid(self):
+        for p,d,v in [("ios","Samsung Galaxy S20","17"),("android","iPhone 15","17"),("ios","iPhone 15","17/../../")]:
+            with self.assertRaises(c.Blocked):
+                c.capabilities(p,d,v)
+    def test_metadata_redaction_and_identity(self):
+        r=c.correlate(meta(),SESSION,"ios","iPhone 15","17")
+        self.assertNotIn("public_url",r)
+        self.assertFalse(r["physical_hardware_independently_verified"])
+        for field,value in [("hashed_id","different"),("device","other"),("os_version","18"),("browser","chrome"),("status","running")]:
+            m=meta();m["automation_session"][field]=value
+            with self.assertRaises(c.Blocked):
+                c.correlate(m,SESSION,"ios","iPhone 15","17")
+    def test_offline_and_ci(self):
+        a=["--platform","ios","--device","iPhone 15","--os-version","17"]
+        with patch.object(c,"run",side_effect=AssertionError("network")),contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(c.main(a),0)
+            self.assertEqual(c.main(a+["--execute"]),2)
+            with patch.dict(os.environ,{"CI":"true"}):
+                self.assertEqual(c.main(a+["--execute","--approve-one-billable-fixture-session"]),2)
+    def test_session_lifecycle(self):
+        calls=[]
+        def request(method,url,body,auth):
+            calls.append((method,url))
+            if url==c.HUB+"/session":return {"value":{"sessionId":SESSION}}
+            if url.endswith("/url") and method=="GET":return {"value":c.FIXTURE}
+            if url.endswith("/title"):return {"value":"Example Domain"}
+            if url.startswith(c.API):return meta()
+            return {"value":None}
+        r=c.run("ios","iPhone 15","17","synthetic",request)
+        self.assertEqual(r["status"],"FIXTURE_OBSERVED")
+        self.assertFalse(r["client_site_tested"])
+        self.assertEqual(sum(m=="DELETE" for m,u in calls),1)
+        self.assertEqual(sum(m=="POST" and u==c.HUB+"/session" for m,u in calls),1)
+    def test_cleanup_on_failure(self):
+        calls=[]
+        def request(method,url,body,auth):
+            calls.append(method)
+            if url==c.HUB+"/session":return {"value":{"sessionId":SESSION}}
+            if method=="DELETE":return {}
+            raise c.Blocked("FIXTURE_FAILED")
+        with self.assertRaises(c.Blocked):
+            c.run("ios","iPhone 15","17","synthetic",request)
+        self.assertEqual(calls[-1],"DELETE")

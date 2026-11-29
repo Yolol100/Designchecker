@@ -10,7 +10,7 @@ import real_device_canary as c
 
 SESSION="fixture123"
 def meta():
-    return {"automation_session":{"hashed_id":SESSION,"os":"ios","device":"iPhone 15","os_version":"17.2","browser":"safari","status":"done","public_url":"secret-url"}}
+    return {"automation_session":{"hashed_id":SESSION,"os":"ios","device":"iPhone 15","os_version":"17.2","browser":"safari","browser_version":"17.2","status":"done","public_url":"secret-url"}}
 
 class TestCanary(unittest.TestCase):
     def test_caps(self):
@@ -45,6 +45,25 @@ class TestCanary(unittest.TestCase):
             c.correlate(meta(),SESSION,"ios","iPhone 15","17",{"browserName":"chrome"})
         with self.assertRaises(c.Blocked):
             c.correlate(meta(),SESSION,"ios","iPhone 15","17",{"browserVersion":"https://secret.example/"})
+    def test_browser_version_evidence(self):
+        for caps in ({"browserName":"safari","browserVersion":"18.0"},
+                     {"browserName":"safari","browserVersion":"17.3"}):
+            with self.assertRaisesRegex(c.Blocked,"BROWSER_VERSION_MISMATCH"):
+                c.correlate(meta(),SESSION,"ios","iPhone 15","17",caps)
+        m=meta(); m["automation_session"]["browser_version"]=None
+        with self.assertRaisesRegex(c.Blocked,"BROWSER_VERSION_UNCONFIRMED"):
+            c.correlate(m,SESSION,"ios","iPhone 15","17",{"browserName":"safari"})
+        r=c.correlate(meta(),SESSION,"ios","iPhone 15","17",
+                      {"browserName":"safari","browserVersion":"17.2.1"})
+        self.assertEqual(r["browser_version"],"17.2.1")
+    def test_transport_invalid_json(self):
+        from unittest.mock import MagicMock
+        opener=MagicMock()
+        reply=opener.open.return_value.__enter__.return_value
+        for payload in (b"["*2000+b"0"+b"]"*2000,b'{"value":1,"value":2}',b"{"):
+            reply.read.return_value=payload
+            with patch.object(c,"build_opener",return_value=opener),self.assertRaisesRegex(c.Blocked,"INVALID_RESPONSE"):
+                c.transport("POST",c.HUB+"/session",{},"synthetic")
     def test_transport_endpoint_allowlist(self):
         for method,url in [("GET",c.HUB+"/session-extra"),("PUT",c.API+SESSION+".json"),("GET",c.API+"../other"),("POST",c.HUB+"/session/"+SESSION+"/execute/sync")]:
             with self.subTest(method=method,url=url),self.assertRaises(c.Blocked):

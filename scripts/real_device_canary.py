@@ -40,6 +40,14 @@ def identifier(value):
         raise Blocked("INVALID_SESSION")
     return value
 
+def unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise Blocked("INVALID_RESPONSE")
+        result[key] = value
+    return result
+
 def transport(method, url, body, auth):
     session_path = re.escape(HUB) + r"/session/[A-Za-z0-9-]{8,128}"
     allowed = (
@@ -66,8 +74,8 @@ def transport(method, url, body, auth):
     if not raw and method=="DELETE":
         return {}
     try:
-        data=json.loads(raw)
-    except (ValueError,UnicodeError):
+        data=json.loads(raw, object_pairs_hook=unique_pairs)
+    except (ValueError,UnicodeError,RecursionError):
         raise Blocked("INVALID_RESPONSE") from None
     if not isinstance(data,dict) or "error" in data or (isinstance(data.get("value"),dict) and data["value"].get("error")):
         raise Blocked("PROVIDER_ERROR")
@@ -91,7 +99,11 @@ def correlate(metadata, session, platform, device, version, returned_caps=None):
     versions = [v for v in (row.get("browser_version"),caps.get("browserVersion")) if v is not None and v != ""]
     if any(not isinstance(v,str) or not re.fullmatch(r"[0-9]{1,5}(\.[0-9]{1,5}){0,4}",v) for v in versions):
         raise Blocked("INVALID_BROWSER_VERSION")
-    browser_version = versions[0] if versions else None
+    if not versions:
+        raise Blocked("BROWSER_VERSION_UNCONFIRMED")
+    browser_version = max(versions, key=lambda v: len(v.split(".")))
+    if any(browser_version != v and not browser_version.startswith(v+".") for v in versions):
+        raise Blocked("BROWSER_VERSION_MISMATCH")
     if row.get("status") not in ("done","passed","completed"):
         raise Blocked("SESSION_NOT_COMPLETED")
     # Provider metadata confirms device identity, not independent hardware attestation.

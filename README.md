@@ -121,3 +121,7 @@ I am **Andrew Baeten**, a WordPress Developer & Web Designer with **10 years of 
 ## License
 
 This repository currently has no open-source license. Reuse, distribution or derivative works are not permitted without explicit permission from the copyright holder.
+
+## Optional real-device fixture canary
+
+See [the guarded local BrowserStack candidate](docs/real-device-canary.md). This is separate from the default account-free QA route. Actual provider/device execution requires explicit cost and account approval; no live canary is claimed.

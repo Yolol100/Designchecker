@@ -60,10 +60,45 @@ class TestCanary(unittest.TestCase):
         from unittest.mock import MagicMock
         opener=MagicMock()
         reply=opener.open.return_value.__enter__.return_value
-        for payload in (b"["*2000+b"0"+b"]"*2000,b'{"value":1,"value":2}',b"{"):
+        for payload in (b"["*2000+b"0"+b"]"*2000,b'{"x":'*2000+b"0"+b"}"*2000,b'{"value":1,"value":2}',b"{"):
             reply.read.return_value=payload
             with patch.object(c,"build_opener",return_value=opener),self.assertRaisesRegex(c.Blocked,"INVALID_RESPONSE"):
                 c.transport("POST",c.HUB+"/session",{},"synthetic")
+    def test_transport_timeout(self):
+        from unittest.mock import MagicMock
+        opener=MagicMock()
+        opener.open.side_effect=TimeoutError("private detail")
+        with patch.object(c,"build_opener",return_value=opener),self.assertRaisesRegex(c.Blocked,"PROVIDER_UNAVAILABLE"):
+            c.transport("POST",c.HUB+"/session",{},"synthetic")
+        self.assertEqual(opener.open.call_count,1)
+    def test_missing_metadata(self):
+        with self.assertRaisesRegex(c.Blocked,"MISSING_PROVIDER_METADATA"):
+            c.correlate({},SESSION,"ios","iPhone 15","17")
+    def test_android_lifecycle_and_delete_failure(self):
+        for fail_delete in (False,True):
+            calls=[]
+            def request(method,url,body,auth):
+                calls.append(method)
+                if url==c.HUB+"/session":
+                    return {"value":{"sessionId":SESSION,"capabilities":{"browserName":"chrome","browserVersion":"84.0"}}}
+                if method=="DELETE" and fail_delete:
+                    raise c.Blocked("PROVIDER_UNAVAILABLE")
+                if url.endswith("/url") and method=="GET":return {"value":c.FIXTURE}
+                if url.endswith("/title"):return {"value":"Example Domain"}
+                if url.startswith(c.API):
+                    m=meta()
+                    m["automation_session"].update(os="android",device="Samsung Galaxy S8",os_version="7.0",browser=None,browser_version=None)
+                    return m
+                return {"value":None}
+            if fail_delete:
+                with self.assertRaisesRegex(c.Blocked,"PROVIDER_UNAVAILABLE"):
+                    c.run("android","Samsung Galaxy S8","7","synthetic",request)
+                self.assertEqual(calls[-1],"DELETE")
+            else:
+                result=c.run("android","Samsung Galaxy S8","7","synthetic",request)
+                self.assertEqual(result["browser"],"chrome")
+                self.assertFalse(result["full_qa_pass"])
+            self.assertEqual(calls.count("DELETE"),1)
     def test_transport_endpoint_allowlist(self):
         for method,url in [("GET",c.HUB+"/session-extra"),("PUT",c.API+SESSION+".json"),("GET",c.API+"../other"),("POST",c.HUB+"/session/"+SESSION+"/execute/sync")]:
             with self.subTest(method=method,url=url),self.assertRaises(c.Blocked):

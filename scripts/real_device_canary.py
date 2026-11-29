@@ -75,6 +75,17 @@ def transport(method, url, body, auth):
         return {}
     try:
         data=json.loads(raw, object_pairs_hook=unique_pairs)
+        stack=[iter((data,))]
+        while stack:
+            try:
+                item=next(stack[-1])
+            except StopIteration:
+                stack.pop()
+                continue
+            if isinstance(item,(dict,list)):
+                if len(stack)>128:
+                    raise Blocked("INVALID_RESPONSE")
+                stack.append(iter(item.values() if isinstance(item,dict) else item))
     except (ValueError,UnicodeError,RecursionError):
         raise Blocked("INVALID_RESPONSE") from None
     if not isinstance(data,dict) or "error" in data or (isinstance(data.get("value"),dict) and data["value"].get("error")):

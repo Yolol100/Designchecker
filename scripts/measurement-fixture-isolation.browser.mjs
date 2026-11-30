@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
+import { performance } from 'node:perf_hooks';
 import { chromium } from 'playwright';
 import { createMeasurementFixtureContext } from './measurement-fixture-isolation.mjs';
 
@@ -35,7 +37,13 @@ try {
     socket.onclose = () => { clearTimeout(timeout); resolve(); };
     socket.onerror = () => {};
   }));
-  assert.equal(evidence().socketsBlocked, 1);
+  // Browser close notification and route.close completion are asynchronous.
+  // Require both, with a bounded wait; a missing route callback still fails.
+  const deadline = performance.now() + 5000;
+  while (evidence().socketsBlocked === 0 && performance.now() < deadline) {
+    await delay(25);
+  }
+  assert.equal(evidence().socketsBlocked, 1, 'WebSocket route close was not recorded');
   assert.equal(context.serviceWorkers().length, 0);
   await context.close();
   console.log('PASS: isolated synthetic browser fixture; not live conversion evidence');

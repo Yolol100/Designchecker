@@ -10,7 +10,7 @@ Deze aanpak kan de bestaande Playwright-, axe-core-, Lighthouse-, HTML- en visue
 2. **Observatie:** noteer testnaam, runner/commit, browser, viewport, omgeving, exacte fout, verwachte uitkomst en verwijzing naar het bestaande run-scoped bewijs. Classificeer bronfeiten apart van een veronderstelde oorzaak.
 3. **AI-ondersteuning:** laat een assistent maximaal drie concrete hypotheses en mogelijke reproduceerstappen formuleren. Geef geen schrijfbevoegdheid op productie, repository-secrets, externe accounts of willekeurige websites. Bestaande veiligheids- en autorisatiegrenzen blijven actief.
 4. **Verificatie:** reproduceer elke kandidaat op dezelfde fixture/configuratie. Voer een gerichte regressietest uit; controleer handmatig interactieve flow, keyboard, zoom en screenreader waar passend. Geen wijziging aan broncode of site zonder eigenaar, review en aparte toestemming.
-5. **Conclusie:** gebruik alleen `confirmed`, `not_reproduced` of `needs_manual_review` als triagelabels. Deze labels zijn geen vervanging van bestaande Designchecker-runtime- of release-statussen. De vakowner en onafhankelijke QA bepalen de acceptatie.
+5. **Conclusie:** gebruik alleen `confirmed`, `not_reproduced` of `needs_manual_review` als triagelabels. Deze labels zijn geen vervanging van bestaande Designchecker-runtime- of release-statussen. De vakowner voert de toepasselijke QA uit; de controller toetst de acceptatie aan bewijs.
 
 ## Klein proefprotocol
 

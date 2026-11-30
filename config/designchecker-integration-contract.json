@@ -27,7 +27,7 @@
       "an explicit Figma, Canva, Product Design or ImageGen deliverable owns the requested execution",
       "the live project source is blocked, stale or conflicting",
       "the selected command contract is blocked",
-      "the requested claim needs independent Website QA evidence beyond Designchecker's evidence level"
+      "the requested claim needs Website QA evidence beyond Designchecker's evidence level"
     ],
     "ownership_rule": "Designchecker never becomes domain owner. It returns evidence to the Skill that already owns the task."
   },

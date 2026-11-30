@@ -12,7 +12,7 @@ De standaardroute vereist geen custom MCP, tunnel, API-key of extra leveranciers
 6. `scripts/run-command.mjs` controleert opnieuw commandstatus, projectbinding, exact manifest-ID, bronfreshness en preconditions.
 7. GitHub Actions voert de target-read-only capability uit.
 8. Het resultaat en bijbehorend bewijs worden in het rungebonden `designchecker-command-<run_number>`-artifact opgeslagen. Controleer de request-ID, branch/head-SHA en uitgevoerde run; de bewaartermijn is zeven dagen.
-9. De owning Skill interpreteert het bewijs; Website QA bezit onafhankelijke releaseacceptatie waar nodig.
+9. De owning Skill interpreteert het bewijs; Website QA bezit releaseacceptatie op bewijs waar nodig.
 
 `config/project-source-bindings.json` kan een heel project blokkeren wanneer bronintegriteit niet klopt. Een technisch gezonde runner is dus niet genoeg om een brononzuivere route toch uit te voeren.
 

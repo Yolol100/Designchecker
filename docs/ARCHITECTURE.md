@@ -19,7 +19,7 @@ Designchecker levert waar nodig:
 - screenshots, baselines en deterministische visual diffs;
 - run-scoped evidence voor `design` en `website-qa-checklist`.
 
-De ontvangende Skill interpreteert het bewijs. Website QA blijft eigenaar van onafhankelijke acceptatie en Go/No-Go.
+De ontvangende Skill interpreteert het bewijs. Website QA blijft eigenaar van acceptatie op bewijs en Go/No-Go.
 
 ## Wat Designchecker niet vervangt
 

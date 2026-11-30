@@ -16,7 +16,7 @@ Dit is de standaarduitvoering voor normale ChatGPT Web. Geen MCP, tunnel, API-ke
 10. GitHub Actions uploadt `results/` als tijdelijk artifact `designchecker-command-<run_number>` met 7 dagen retentie. `results/<request_id>.json` en eventuele screenshots onder `results/evidence/<request_id>/` bestaan binnen dat artifact en worden niet naar `main` gecommit.
 11. Na completion verwijdert `.github/workflows/runtime-cleanup.yml` de tijdelijke `runtime/**`-branch. Het 7-daagse artifact blijft beschikbaar voor readback; cleanup verwijdert geen evidence-artifact.
 12. De owning Skill leest eerst workflowstatus én het artifact terug. Een groene workflow bewijst alleen dat de runtime slaagde; een visuele claim vereist ook de daadwerkelijke screenshot-/render-evidence.
-13. De owning Skill interpreteert evidence. Website QA bezit onafhankelijke geïntegreerde releaseacceptatie waar vereist.
+13. De owning Skill interpreteert evidence. Website QA bezit geïntegreerde releaseacceptatie op bewijs waar vereist.
 
 ## Design
 
@@ -29,7 +29,7 @@ Designchecker wordt alleen gebruikt nadat `design` als owner is gekozen en Proje
 
 Designcommands vereisen een passende Project Design-selector. Voorbeelden: `quality-audit`, `system-accessibility`, `evidence-baseline`, `handoff`, `design-engineering`, `claims-scoring`.
 
-Niet automatisch gebruiken wanneer een tekstuele Design-beslissing volstaat, Figma/Canva/Product Design/ImageGen expliciet de uitvoerbestemming is, implementatie-only werk gevraagd is of onafhankelijke QA de echte acceptatie moet leveren.
+Niet automatisch gebruiken wanneer een tekstuele Design-beslissing volstaat, Figma/Canva/Product Design/ImageGen expliciet de uitvoerbestemming is, implementatie-only werk gevraagd is of QA met runtimebewijs de echte acceptatie moet leveren.
 
 ## Overige beschikbaarheid
 

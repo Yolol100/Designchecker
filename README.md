@@ -7,11 +7,11 @@ Designchecker turns manual website QA into a repeatable evidence workflow. It ca
 **Developer profile:** [Andrew Baeten](https://github.com/Yolol100) · [GitHub project index](https://github.com/Yolol100?tab=repositories)  
 **Useful for:** WordPress teams, web agencies, QA workflows and developers who need reproducible website-quality evidence.
 
-## What a website team can review
+## What a website team can verify
 
-**Before a release:** a developer runs a read-only check against an authorized website. The tool can collect browser errors, visual differences, automated accessibility findings, Lighthouse lab measurements and HTML validation results. A person then reviews the evidence and decides which findings matter.
+**Before a release:** a developer runs a read-only check against an authorized website. The tool can collect browser errors, visual differences, automated accessibility findings, Lighthouse lab measurements and HTML validation results. The authorized executor reviews the evidence and decides which findings matter; the same person may implement and verify the fix.
 
-**What this means for a client:** fewer invisible surprises at handover and a repeatable way to discuss concrete defects instead of relying only on a quick visual glance. This is a **quality-review workflow**, not a promise of a particular Lighthouse score, WCAG certification or a perfect site.
+**What this means for a client:** fewer invisible surprises at handover and a repeatable way to discuss concrete defects instead of relying only on a quick visual glance. This is an **evidence-based QA workflow**, not a promise of a particular Lighthouse score, WCAG certification or a perfect site.
 
 **For a quick technical assessment:** inspect the [test suite](tests/), [Playwright/QA implementation](src/) and [continuous integration](.github/workflows/). To see actual website presentation work rather than private client QA data, browse my [public WordPress case studies](https://andrewbaeten.nl/category/cases/).
 
@@ -31,27 +31,27 @@ A website can look correct during a quick manual check while still containing br
 
 ## What a website team gets
 
-Instead of relying on a last-minute visual check, a release reviewer can run the same categories of checks repeatedly and inspect the evidence behind a decision.
+Instead of relying on a last-minute visual check, the release owner can run the same categories of checks repeatedly and inspect the evidence behind a decision.
 
 | Question before launch | Evidence to inspect |
 | --- | --- |
 | Does the page behave correctly in a browser? | Playwright checks and captured browser state |
-| Did a layout unexpectedly change? | Screenshot comparisons, with human review of intended changes |
+| Did a layout unexpectedly change? | Screenshot comparisons, with owner assessment of intended changes |
 | Are there detectable accessibility risks? | Automated axe-core findings, followed by manual testing |
 | Is there a performance concern? | Lighthouse **lab** measurements, not a promise about real visitors |
 | Is HTML markup valid? | Nu HTML Checker results |
 
-**How to review it:** [Run the checks locally](#quick-technical-review), inspect the [TypeScript engines](src/), then compare the [regression tests](tests/) against their implementation. The current CI results are visible in [GitHub Actions](https://github.com/Yolol100/Designchecker/actions).
+**How to verify it:** [Run the checks locally](#quick-technical-review), inspect the [TypeScript engines](src/), then compare the [regression tests](tests/) against their implementation. The current CI results are visible in [GitHub Actions](https://github.com/Yolol100/Designchecker/actions).
 
-**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and a separate review; no example image here is presented as a successful live-site audit.
+**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and evidence-backed checks by the owning executor; no separate reviewer is required. No example image here is presented as a successful live-site audit.
 
-## Quick code-review route
+## Quick technical-verification route
 
-For a short technical review, see the [QA engines](src/), [regression tests](tests/), [CI workflows](.github/workflows/) and [toolkit contract](toolkit-contract.json). These are reusable source and verification paths; client-specific findings and screenshots remain outside the public default branch.
+For a short technical verification, see the [QA engines](src/), [regression tests](tests/), [CI workflows](.github/workflows/) and [toolkit contract](toolkit-contract.json). These are reusable source and verification paths; client-specific findings and screenshots remain outside the public default branch.
 
 ## Optionele AI-ondersteunde QA-triage (pilot)
 
-De [AI-ondersteunde triageprocedure](docs/AI-ASSISTED-QA-TRIAGE.md) beschrijft hoe een reviewer hypotheses kan laten formuleren over bestaande QA-fouten. Dit is uitsluitend een voorstel voor een afgebakende pilot met gesaniteerde fixtures: geen nieuwe CI-feature, geen automatische bugfix, geen WCAG-certificering en geen Go/No-Go.
+De [AI-ondersteunde triageprocedure](docs/AI-ASSISTED-QA-TRIAGE.md) beschrijft hoe een QA-operator hypotheses kan laten formuleren over bestaande QA-fouten. Dit is uitsluitend een voorstel voor een afgebakende pilot met gesaniteerde fixtures: geen nieuwe CI-feature, geen automatische bugfix, geen WCAG-certificering en geen Go/No-Go.
 
 ## Quick technical review
 
@@ -73,7 +73,7 @@ request → Designchecker engines
              ↓
       run-scoped evidence
              ↓
-      review / QA decision
+      QA / acceptance decision
 ```
 
 In the wider Webactueel workflow, specialist logic remains outside this repository. Designchecker is the execution/evidence layer rather than the final decision-maker.
@@ -106,7 +106,7 @@ Designchecker is only an execution/evidence capability. It does not become a sec
 
 ## Evidence boundaries
 
-Automated tools provide signals and reproducible evidence, not guarantees. axe-core does not prove complete WCAG conformance, Lighthouse is lab data, and a visual diff cannot decide whether a design change is desirable. Final release decisions still require human and context-aware review.
+Automated tools provide signals and reproducible evidence, not guarantees. axe-core does not prove complete WCAG conformance, Lighthouse is lab data, and a visual diff cannot decide whether a design change is desirable. Final release decisions require evidence-based, context-aware assessment by the owning executor/controller; no separate reviewer is required. Platform-required approvals and explicit owner authorization remain in force.
 
 ## Project status and support
 

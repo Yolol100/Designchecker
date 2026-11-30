@@ -31,7 +31,7 @@ A website can look correct during a quick manual check while still containing br
 
 ## What a website team gets
 
-Instead of relying on a last-minute visual check, a release reviewer can run the same categories of checks repeatedly and inspect the evidence behind a decision.
+Instead of relying on a last-minute visual check, the release owner can run the same categories of checks repeatedly and inspect the evidence behind a decision.
 
 | Question before launch | Evidence to inspect |
 | --- | --- |
@@ -43,7 +43,7 @@ Instead of relying on a last-minute visual check, a release reviewer can run the
 
 **How to review it:** [Run the checks locally](#quick-technical-review), inspect the [TypeScript engines](src/), then compare the [regression tests](tests/) against their implementation. The current CI results are visible in [GitHub Actions](https://github.com/Yolol100/Designchecker/actions).
 
-**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and a separate review; no example image here is presented as a successful live-site audit.
+**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and evidence-backed checks by the owning executor; no separate reviewer is required. No example image here is presented as a successful live-site audit.
 
 ## Quick code-review route
 
@@ -51,7 +51,7 @@ For a short technical review, see the [QA engines](src/), [regression tests](tes
 
 ## Optionele AI-ondersteunde QA-triage (pilot)
 
-De [AI-ondersteunde triageprocedure](docs/AI-ASSISTED-QA-TRIAGE.md) beschrijft hoe een reviewer hypotheses kan laten formuleren over bestaande QA-fouten. Dit is uitsluitend een voorstel voor een afgebakende pilot met gesaniteerde fixtures: geen nieuwe CI-feature, geen automatische bugfix, geen WCAG-certificering en geen Go/No-Go.
+De [AI-ondersteunde triageprocedure](docs/AI-ASSISTED-QA-TRIAGE.md) beschrijft hoe een QA-operator hypotheses kan laten formuleren over bestaande QA-fouten. Dit is uitsluitend een voorstel voor een afgebakende pilot met gesaniteerde fixtures: geen nieuwe CI-feature, geen automatische bugfix, geen WCAG-certificering en geen Go/No-Go.
 
 ## Quick technical review
 
@@ -73,7 +73,7 @@ request → Designchecker engines
              ↓
       run-scoped evidence
              ↓
-      review / QA decision
+      QA / acceptance decision
 ```
 
 In the wider Webactueel workflow, specialist logic remains outside this repository. Designchecker is the execution/evidence layer rather than the final decision-maker.

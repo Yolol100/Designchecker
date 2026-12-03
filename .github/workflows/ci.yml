@@ -46,5 +46,6 @@ jobs:
         run: node --check scripts/public-visual-layout.mjs
       - name: Validate post-update healthcheck runner
         run: node --check scripts/run-healthcheck.mjs
-      - run: npx playwright install --with-deps chromium
+      - name: Validate shared headless browser preparation
+        run: bash scripts/prepare-lead-browser.sh
       - run: npm run smoke

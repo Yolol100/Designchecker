@@ -49,7 +49,7 @@ export async function collectRevealRun(page: Page, spec: RevealProbeSpec): Promi
 /** No-JS evidence must come from a context created with javaScriptEnabled:false by the caller. */
 export async function collectRevealFallback(page: Page, spec: RevealProbeSpec, scriptsDisabled: boolean): Promise<RevealObservation['fallback'] | null> {
   validateRevealProbeSpec(spec); const viewport=page.viewportSize(); if(!viewport || scriptsDisabled!==true) return null;
-  const result=await page.evaluate(selector=>{const rows=document.querySelectorAll(selector);if(rows.length!==1)return null;const el=rows[0];el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();return {entryVerified:r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,visible:el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})};},spec.selector);
+  const result=await page.evaluate(selector=>{const rows=document.querySelectorAll(selector);if(rows.length!==1)return null;const el=rows.item(0);if(!el)return null;el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();return {entryVerified:r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,visible:el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})};},spec.selector);
   return result?{viewport,scriptsDisabled,...result}:null;
 }
 

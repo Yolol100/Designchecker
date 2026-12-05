@@ -1,35 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessRevealMotion, type RevealObservation } from '../src/core/reveal-motion-contract.js';
-
-const once: RevealObservation = {
-  firstStarts: 1, reentryStarts: 0, firstSettledUsable: true, reentrySettledUsable: true,
-  retainedOnReentry: true, reducedMotionUsable: true, reducedMotionDecorativeStarts: 0, fallbackUsable: true,
-};
-test('once per mount passes with complete evidence', () => assert.equal(assessRevealMotion('once-per-mount', once).status, 'passed'));
-test('intentional replay passes only under replay contract', () => {
-  const replay = { ...once, reentryStarts: 1, retainedOnReentry: false };
-  assert.equal(assessRevealMotion('repeat-on-entry', replay).status, 'passed');
-  assert.equal(assessRevealMotion('once-per-mount', replay).status, 'failed');
-});
-test('none requires zero starts', () => {
-  assert.equal(assessRevealMotion('none', { ...once, firstStarts: 0 }).status, 'passed');
-  assert.equal(assessRevealMotion('none', once).status, 'failed');
-});
-test('missing and null evidence never pass', () => {
-  assert.equal(assessRevealMotion('once-per-mount', {}).status, 'needs_interaction_test');
-  assert.equal(assessRevealMotion('once-per-mount', { ...once, fallbackUsable: null }).status, 'needs_interaction_test');
-});
-test('failure takes priority over missing evidence', () => assert.equal(assessRevealMotion('once-per-mount', { reentryStarts: 1 }).status, 'failed'));
-test('detects repeated starts on first entry', () => assert.equal(assessRevealMotion('once-per-mount', { ...once, firstStarts: 2 }).status, 'failed'));
-test('detects hidden settled content', () => assert.equal(assessRevealMotion('once-per-mount', { ...once, reentrySettledUsable: false }).status, 'failed'));
-test('detects loss of retained state', () => assert.equal(assessRevealMotion('once-per-mount', { ...once, retainedOnReentry: false }).status, 'failed'));
-test('detects decorative reduced motion and blocked reduced mode', () => {
-  assert.equal(assessRevealMotion('once-per-mount', { ...once, reducedMotionDecorativeStarts: 1 }).status, 'failed');
-  assert.equal(assessRevealMotion('once-per-mount', { ...once, reducedMotionUsable: false }).status, 'failed');
-});
-test('detects inaccessible fallback', () => assert.equal(assessRevealMotion('once-per-mount', { ...once, fallbackUsable: false }).status, 'failed'));
-test('rejects malformed counts and booleans', () => {
-  for (const firstStarts of [-1, 0.5, NaN, Infinity]) assert.equal(assessRevealMotion('once-per-mount', { ...once, firstStarts }).status, 'failed');
-  assert.equal(assessRevealMotion('once-per-mount', { ...once, fallbackUsable: 1 as unknown as boolean }).status, 'failed');
-});
+import { assessRevealMotion, type RevealCycle, type RevealMode, type RevealObservation } from '../src/core/reveal-motion-contract.js';
+const size = {width:390,height:844};
+const cycle = (starts:number):RevealCycle=>({outsideVerified:true,entryVerified:true,sameTarget:true,windowComplete:true,starts,iterations:0,cancels:0,settledVisible:true,visibleAtEntry:starts===0,activeAtEnd:false});
+const make = (mode:RevealMode):RevealObservation=>({normal:{viewport:{...size},preference:'no-preference',observationMs:250,initialStarts:0,cycles:[0,1,2].map(i=>cycle(mode==='none'||(mode==='once-per-mount'&&i>0)?0:1))},reduced:{viewport:{...size},preference:'reduce',observationMs:250,initialStarts:0,cycles:[cycle(0),cycle(0),cycle(0)]},fallback:{viewport:{...size},scriptsDisabled:true,entryVerified:true,visible:true}});
+const verdict=(o:unknown,mode:RevealMode='once-per-mount')=>assessRevealMotion(mode,o).status;
+test('complete evidence passes only matching mode',()=>{for(const mode of ['once-per-mount','repeat-on-entry','none'] as const) assert.equal(verdict(make(mode),mode),'passed');assert.equal(verdict(make('repeat-on-entry')),'failed')});
+test('incomplete or legacy observations never pass',()=>{for(const o of [{},null,undefined,{firstStarts:1,reentryStarts:0}])assert.equal(verdict(o),'needs_interaction_test')});
+test('third entry is mandatory',()=>{const o=make('once-per-mount');o.normal.cycles.pop();assert.equal(verdict(o),'needs_interaction_test')});
+test('third-entry replay is detected',()=>{const o=make('once-per-mount');o.normal.cycles[2].starts=1;assert.equal(verdict(o),'failed')});
+test('each replay must occur exactly once, not just an aggregate',()=>{const o=make('repeat-on-entry');o.normal.cycles[1].starts=0;o.normal.cycles[2].starts=2;assert.equal(verdict(o,'repeat-on-entry'),'failed')});
+test('viewport and timing must be comparable',()=>{const o=make('once-per-mount');o.reduced.viewport.width=1440;assert.equal(verdict(o),'needs_interaction_test');o.reduced.viewport.width=390;o.reduced.observationMs=300;assert.equal(verdict(o),'needs_interaction_test')});
+test('wrong motion preference cannot certify reduced behavior',()=>{const o=make('once-per-mount');o.reduced.preference='no-preference';assert.equal(verdict(o),'needs_interaction_test')});
+test('missing exit, entry, target identity or window blocks acceptance',()=>{for(const k of ['outsideVerified','entryVerified','sameTarget','windowComplete'] as const){const o=make('once-per-mount');o.normal.cycles[1][k]=false;assert.equal(verdict(o),'needs_interaction_test')}});
+test('missing fallback proof blocks acceptance',()=>{const o=make('once-per-mount');o.fallback.scriptsDisabled=false;assert.equal(verdict(o),'needs_interaction_test')});
+test('reduced motion leak is a failure',()=>{const o=make('once-per-mount');o.reduced.cycles[2].starts=1;assert.equal(verdict(o),'failed')});
+test('infinite iteration, cancellation and unfinished animation fail',()=>{for(const k of ['iterations','cancels'] as const){const o=make('once-per-mount');o.normal.cycles[0][k]=1;assert.equal(verdict(o),'failed')}const o=make('once-per-mount');o.normal.cycles[0].activeAtEnd=true;assert.equal(verdict(o),'failed')});
+test('invisible settled, reentry or fallback content fails',()=>{const o=make('once-per-mount');o.normal.cycles[1].visibleAtEntry=false;assert.equal(verdict(o),'failed');o.normal.cycles[1].visibleAtEntry=true;o.normal.cycles[2].settledVisible=false;assert.equal(verdict(o),'failed');o.normal.cycles[2].settledVisible=true;o.fallback.visible=false;assert.equal(verdict(o),'failed')});
+test('malformed counts never pass',()=>{for(const n of [-1,0.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1]){const o=make('once-per-mount');o.normal.cycles[0].starts=n;assert.equal(verdict(o),'failed')}});
+test('inherited fields and invalid input cannot fabricate a pass',()=>{assert.equal(verdict(Object.create(make('once-per-mount'))),'failed');assert.equal(verdict([]),'failed');assert.throws(()=>assessRevealMotion('bad' as RevealMode,{}),TypeError)});

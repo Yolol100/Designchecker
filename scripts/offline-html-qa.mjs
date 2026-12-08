@@ -148,7 +148,7 @@ async function main(args){
   // Public CI accepts no URLs, files, secrets or plan overrides.
   if(args.length===1&&args[0]==='--fixture'){
     const {html,plan}=fixture();const report=await runMatrix(html,plan,await import('playwright'));
-    console.log(JSON.stringify({mode:'synthetic_fixture',passed:report.passed,total:report.total}));
+    console.log(JSON.stringify({mode:'synthetic_fixture',passed:report.passed,total:report.total,records:report.records.map(({engine,browserVersion,viewport,scenario,status,completedSteps,reason,failureAt,blockedRequests,blockedWebSockets,pageErrors,unexpectedPopups,unexpectedDownloads})=>({engine,browserVersion,viewport,scenario,status,completedSteps,reason,failureAt,blockedRequests,blockedWebSockets,pageErrors,unexpectedPopups,unexpectedDownloads}))}));
     return report.passed===report.total?0:1;
   }
   gate(args.length===8,'INVALID_ARGUMENTS');const flags={};

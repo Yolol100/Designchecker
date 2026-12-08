@@ -1,0 +1,46 @@
+# Offline HTML QA — staged extension
+
+This package extends Designchecker on a separate branch. Baseline inspected: `0823fe4865258bea1ccecaeff9bdd56dd12a5381`. The three existing test engines are reused via the repository's frozen npm lock. No dependencies, existing workflows, or default branch are modified.
+
+## Public GitHub Actions
+
+The added workflow runs on the standard free public-repository `ubuntu-24.04` runner when the named branch receives this patch. Its only accepted input is a bundled synthetic fixture. It has read-only contents permission, pinned actions, an 18-minute timeout, no credentials persisted, no secrets, no caches or uploaded artifacts. It reports counts only. The fixture tests menu interaction, keyboard dismissal/focus, hash navigation and a simulated form in three engines at two widths. This is **not a test of a client deliverable**.
+
+Do not place HTML files, client selectors, private plans, source links, secrets, screenshots, traces or client results into Git history, public Actions runs, logs, issues or artifacts. A separate branch of a public repository is still public. The runner explicitly refuses private input in CI. No GitHub Pages, hosting or deployment is configured.
+
+## Authorized private execution of the reusable code
+
+Copy or check out the generic code in an authorized isolated runtime, with the existing locked dependencies installed. Use a network-isolated runtime with external egress prohibited. Do not circumvent any browser, account, device, administrator or sandbox restriction. The harness uses an offline Playwright context and one intercepted virtual document, not an internet server. The original HTML bytes and CSP are preserved. Routing, offline mode and WebSocket controls reduce network risk, but are not a replacement for OS/network isolation or a security audit.
+
+Put the HTML, test plan and output directory outside the repository. Use only synthetic form data. Verify the expected SHA-256 against the approved source. Use absolute paths:
+
+```sh
+node scripts/offline-html-qa.mjs --input /private/review.html --sha256 APPROVED_SHA256 --plan /private/plan.json --output /private/report.json
+```
+
+The report must not exist yet. The runner validates bytes and scope, refuses writes inside the repo, and writes only a bounded private report. The entry URL is limited to the in-memory document's hash routes; arbitrary navigation and JavaScript evaluation are not plan operations. A blocked network request, WebSocket, error, popup, or download fails the scenario. No screenshots, target content, external URLs or raw error messages are exported. Output permissions use mode 0600 where supported; also protect the parent directory with the operating system's private ACL.
+
+Plan schema example:
+
+```json
+{"schema":1,"engines":["chromium"],"viewports":[{"width":390,"height":844,"reducedMotion":"reduce"}],"scenarios":[{"id":"entry","hash":"#/","ready":"main","steps":[{"op":"visible","selector":"h1"},{"op":"no-overflow"}]}]}
+```
+
+Additional steps: `click`, `press` (approved key), `fill` (sample key `name`, `email`, `phone` or `message`), `scroll`, `hidden`, `attribute`, `text`, `focus`, and `hash`. All assertions must reflect real states and selectors of the exact approved source. The matrix is bounded to 240 scenarios. No automatic submission to a remote endpoint is allowed. Before accepting a deliverable, review actual output and separately verify native design reimport, visual fidelity, real-device and accessibility coverage where required. A failed or blocked run is never a PASS.
+
+## Installation and rollback
+
+The GitHub integration returned HTTP 403 when creating the intended branch. This is an unapplied candidate patch. An authorized repository maintainer may add these four files on `offline-html-qa-20261208`, using the normal repository approval workflow. Do not merge without reviewing the actual Actions run. To roll back, remove the candidate branch or revert its dedicated commit; no client files are involved. Unit tests and syntax can be run without browser dependencies:
+
+```sh
+node --check scripts/offline-html-qa.mjs
+node --test scripts/offline-html-qa.test.mjs
+```
+
+## Current validation
+
+- Node syntax check: PASS.
+- Ten source and guard unit tests: PASS.
+- Local synthetic Chromium 144.0.7559.96 browser attempt: 0/6 passed before readiness. A single diagnostic confirmed `BROWSER_POLICY_DENIED`; no bypass attempted. The runner now stops on this denial.
+- GitHub branch creation: denied (403). A fresh readback confirms the branch is absent and `main` remains at the inspected baseline. GitHub CI has not run.
+- Actual client runtime and native design-file reimport: not tested by this package.

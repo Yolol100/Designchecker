@@ -5,7 +5,17 @@ import { fileURLToPath } from 'node:url';
 
 // This origin is fulfilled from memory. It must never be contacted over the network.
 const ORIGIN = 'https://offline-prototype.invalid';
-const DOCUMENT = `${ORIGIN}/index.html`;
+// Firefox may reject an offline non-loopback navigation before interception.
+// This is a virtual address: no server listens and no request is continued.
+const FIREFOX_ORIGIN = 'http://127.0.0.1:43191';
+export function documentForEngine(engine) {
+  gate(ENGINES.has(engine),'INVALID_ENGINE');
+  const origin=engine==='firefox'?FIREFOX_ORIGIN:ORIGIN;
+  return {origin,document:`${origin}/index.html`};
+}
+export function isInitialDocumentRequest(req, mainFrame, served, document) {
+  try{return served===0&&req.method()==='GET'&&req.url()===document&&req.isNavigationRequest()&&req.frame()===mainFrame;}catch{return false;}
+}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BYTES = 32 * 1024 * 1024;
 const SAMPLES = Object.freeze({ name: 'QA Sample', email: 'qa@example.invalid', phone: '2025550100', message: 'Synthetic acceptance test. No real submission.' });
@@ -88,6 +98,7 @@ export async function runMatrix(html,plan,playwright){
   validatePlan(plan);
   const records=[];
   for(const engine of plan.engines){
+    const {origin,document}=documentForEngine(engine);
     const browser=await playwright[engine].launch({headless:true,...(engine==='chromium'?{args:['--disable-quic','--disable-background-networking','--dns-prefetch-disable','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']}:{})});
     try{
       for(const v of plan.viewports)for(const scenario of plan.scenarios){
@@ -95,36 +106,44 @@ export async function runMatrix(html,plan,playwright){
         const context=await browser.newContext({viewport:{width:v.width,height:v.height},reducedMotion:v.reducedMotion,offline:true,serviceWorkers:'block',acceptDownloads:false});
         context.setDefaultTimeout(4000);
         let served=0;
+        let stage='new-page';
         try{
           const page=await context.newPage();
           page.on('pageerror',()=>record.pageErrors++);
           page.on('popup',p=>{record.unexpectedPopups++;void p.close().catch(()=>{});});
           page.on('download',d=>{record.unexpectedDownloads++;void d.cancel().catch(()=>{});});
           // Deny all requests except the first main-frame GET for the exact in-memory document.
+          stage='http-routing';
           await context.route('**/*',async route=>{
             const req=route.request();
-            let isDocument=false;
-            try{isDocument=served===0&&req.method()==='GET'&&req.url()===DOCUMENT&&req.isNavigationRequest()&&req.frame()===page.mainFrame();}catch{}
-            if(isDocument){served++;await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});}
+            if(isInitialDocumentRequest(req,page.mainFrame(),served,document)){served++;await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});}
             else{record.blockedRequests++;await route.abort('blockedbyclient');}
           });
+          stage='websocket-routing';
           await context.routeWebSocket('**/*',ws=>{record.blockedWebSockets++;ws.close();});
-          const response=await page.goto(DOCUMENT+scenario.hash,{waitUntil:'domcontentloaded',timeout:8000});
+          stage='initial-navigation';
+          const response=await page.goto(document+scenario.hash,{waitUntil:'domcontentloaded',timeout:8000});
           gate(served===1&&response?.status()===200,'DOCUMENT_NOT_RENDERED');
+          stage='offline-and-readiness';
+          gate(await page.evaluate(()=>navigator.onLine===false),'OFFLINE_STATE_NOT_ACTIVE');
           await page.locator(scenario.ready).waitFor({state:'visible'});
-          for(const a of scenario.steps){await step(page,a);record.completedSteps++;}
+          for(const a of scenario.steps){stage=`step-${record.completedSteps+1}`;await step(page,a);record.completedSteps++;}
           // No real navigation, form posts, unexpected external fetch, popup or download is permitted.
-          gate(new URL(page.url()).origin===ORIGIN,'ORIGIN_CHANGED');
+          stage='final-gate';
+          gate(new URL(page.url()).origin===origin,'ORIGIN_CHANGED');
           gate(record.pageErrors===0&&record.blockedRequests===0&&record.blockedWebSockets===0&&record.unexpectedPopups===0&&record.unexpectedDownloads===0,'UNSAFE_OR_FAILED_RUNTIME');
           record.status='PASS';
         }catch(error){
           const message=String(error?.message??'');
           if(/ERR_BLOCKED_BY_ADMINISTRATOR|ERR_ACCESS_DENIED|administrator restriction/i.test(message)){record.status='BLOCKED';record.reason='BROWSER_POLICY_DENIED';}
-          else if(/ERR_INTERNET_DISCONNECTED/i.test(message)){record.reason='OFFLINE_NAVIGATION_REJECTED';}
+          else if(/ERR_INTERNET_DISCONNECTED|NS_ERROR_OFFLINE/i.test(message)){record.reason='OFFLINE_NAVIGATION_REJECTED';}
+          else if(/NS_BINDING_ABORTED/i.test(message)){record.reason='NAVIGATION_ABORTED';}
+          else if(/NS_ERROR_UNKNOWN_HOST|ERR_NAME_NOT_RESOLVED/i.test(message)){record.reason='VIRTUAL_HOST_RESOLUTION_FAILED';}
+          else if(/OFFLINE_STATE_NOT_ACTIVE/.test(message)){record.reason='OFFLINE_STATE_NOT_ACTIVE';}
           else if(/DOCUMENT_NOT_RENDERED/.test(message)){record.reason='DOCUMENT_NOT_RENDERED';}
           else if(/Timeout/.test(message)){record.reason='READINESS_OR_ACTION_TIMEOUT';}
           else{record.reason='RUNTIME_OR_ASSERTION_FAILED';}
-          record.failureAt=record.completedSteps===0?'readiness-or-step-1':`step-${record.completedSteps+1}-or-final-gate`;
+          record.failureAt=stage;
         }
         finally{await context.close();records.push(record);}
         if(record.status==='BLOCKED')return {schema:1,scope:'controlled_runtime',passed:records.filter(r=>r.status==='PASS').length,total:plan.engines.length*plan.viewports.length*plan.scenarios.length,executed:records.length,records};

@@ -30,7 +30,7 @@ Additional steps: `click`, `press` (approved key), `fill` (sample key `name`, `e
 
 ## Installation and rollback
 
-The GitHub integration returned HTTP 403 when creating the intended branch. This is an unapplied candidate patch. An authorized repository maintainer may add these four files on `offline-html-qa-20261208`, using the normal repository approval workflow. Do not merge without reviewing the actual Actions run. To roll back, remove the candidate branch or revert its dedicated commit; no client files are involved. Unit tests and syntax can be run without browser dependencies:
+The initial branch creation was denied (HTTP 403). After repository access was authorized, the candidate was installed on `offline-html-qa-20261208` at commit `c10ed33d7ab20ec2097c10135092370004d2d741`. The default branch remains unchanged. Do not merge until all applicable checks pass. To roll back, remove the candidate branch or revert its dedicated commit; no client files are involved. Unit tests and syntax can be run without browser dependencies:
 
 ```sh
 node --check scripts/offline-html-qa.mjs
@@ -42,5 +42,5 @@ node --test scripts/offline-html-qa.test.mjs
 - Node syntax check: PASS.
 - Ten source and guard unit tests: PASS.
 - Local synthetic Chromium 144.0.7559.96 browser attempt: 0/6 passed before readiness. A single diagnostic confirmed `BROWSER_POLICY_DENIED`; no bypass attempted. The runner now stops on this denial.
-- GitHub branch creation: denied (403). A fresh readback confirms the branch is absent and `main` remains at the inspected baseline. GitHub CI has not run.
+- GitHub installation: verified on the separate candidate branch. First [synthetic CI run](https://github.com/Yolol100/Designchecker/actions/runs/47965126036): 10/10 source/guard tests passed; all three engines installed; 12/18 browser scenarios passed. Overall runtime validation failed. A diagnostics-only follow-up at `e4d413194f688eeaace0b599355f123943ff9420` adds bounded per-scenario output; see [diagnostic run](https://github.com/Yolol100/Designchecker/actions/runs/47965500610) for its actual status.
 - Actual client runtime and native design-file reimport: not tested by this package.

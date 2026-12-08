@@ -4,7 +4,7 @@ import {mkdtemp,writeFile,readFile,mkdir,rm,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {validatePlan,privateModeAllowed,verifyDigest,loadPrivate,fixture,documentForEngine,isInitialDocumentRequest} from './offline-html-qa.mjs';
+import {validatePlan,privateModeAllowed,verifyDigest,loadPrivate,fixture,documentForEngine,isInitialDocumentRequest,populateOfflineDocument,FIREFOX_BOOTSTRAP} from './offline-html-qa.mjs';
 const sample=()=>structuredClone(fixture().plan);
 const digest=b=>createHash('sha256').update(b).digest('hex');
 test('synthetic fixture has valid bounded three-engine plan',()=>{const p=validatePlan(sample());assert.equal(p.engines.length*p.viewports.length*p.scenarios.length,18);});
@@ -21,3 +21,7 @@ test('reject input, plan and output inside repo including symlink escapes',()=>w
 
 test('only fixed virtual origins, Firefox uses intercepted loopback without a listening server',()=>{assert.deepEqual(documentForEngine('firefox'),{origin:'http://127.0.0.1:43191',document:'http://127.0.0.1:43191/index.html'});for(const engine of ['chromium','webkit'])assert.equal(documentForEngine(engine).document,'https://offline-prototype.invalid/index.html');assert.throws(()=>documentForEngine('other'),/INVALID_ENGINE/);});
 test('virtual document route permits only one exact main-frame GET',()=>{const frame={}, document=documentForEngine('firefox').document;const req=(opts={})=>({method:()=>opts.method??'GET',url:()=>opts.url??document,isNavigationRequest:()=>opts.navigation??true,frame:()=>opts.frame??frame});assert.equal(isInitialDocumentRequest(req(),frame,0,document),true);for(const r of [req({url:document+'?a=1'}),req({url:'http://127.0.0.1:43191/other'}),req({url:'https://example.invalid/index.html'}),req({method:'POST'}),req({frame:{}}),req({navigation:false}),{}])assert.equal(isInitialDocumentRequest(r,frame,0,document),false);assert.equal(isInitialDocumentRequest(req(),frame,1,document),false);});
+
+test('Firefox bootstrap contains only constant empty HTML and no input data',()=>{assert.match(FIREFOX_BOOTSTRAP,/<body><\/body>/);assert.doesNotMatch(FIREFOX_BOOTSTRAP,/<script|https?:\/\//i);});
+test('Firefox population requires offline proof before passing exact valid UTF-8 input',async()=>{const events=[];const bytes=Buffer.from('<main>synthetic ©</main>');const context={setOffline:async offline=>{assert.equal(offline,true);events.push('offline');}};const page={evaluate:async()=>{events.push('verify');return true;},setContent:async source=>{events.push('populate');assert.deepEqual(Buffer.from(source,'utf8'),bytes);}};await populateOfflineDocument(context,page,bytes);assert.deepEqual(events,['offline','verify','populate']);});
+test('Firefox population never passes input if offline proof or UTF-8 validation fails',async()=>{let populated=0;const context={setOffline:async()=>{}};const page={evaluate:async()=>false,setContent:async()=>{populated++;}};await assert.rejects(populateOfflineDocument(context,page,Buffer.from('synthetic')),/OFFLINE_STATE_NOT_ACTIVE/);page.evaluate=async()=>true;await assert.rejects(populateOfflineDocument(context,page,Buffer.from([0xff])),/INVALID_UTF8_INPUT/);assert.equal(populated,0);});

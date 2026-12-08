@@ -5,8 +5,9 @@ import { fileURLToPath } from 'node:url';
 
 // This origin is fulfilled from memory. It must never be contacted over the network.
 const ORIGIN = 'https://offline-prototype.invalid';
-// Firefox may reject an offline non-loopback navigation before interception.
-// This is a virtual address: no server listens and no request is continued.
+// Firefox rejects offline HTTP navigation even when the response is intercepted.
+// Bootstrap a constant empty document before switching offline and loading input.
+// This virtual address is fulfilled in memory; no server or external request.
 const FIREFOX_ORIGIN = 'http://127.0.0.1:43191';
 export function documentForEngine(engine) {
   gate(ENGINES.has(engine),'INVALID_ENGINE');
@@ -15,6 +16,15 @@ export function documentForEngine(engine) {
 }
 export function isInitialDocumentRequest(req, mainFrame, served, document) {
   try{return served===0&&req.method()==='GET'&&req.url()===document&&req.isNavigationRequest()&&req.frame()===mainFrame;}catch{return false;}
+}
+export const FIREFOX_BOOTSTRAP = '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"></head><body></body></html>';
+export async function populateOfflineDocument(context,page,html) {
+  // No caller-supplied HTML may enter Firefox before the offline gate.
+  await context.setOffline(true);
+  gate(await page.evaluate(()=>navigator.onLine===false),'OFFLINE_STATE_NOT_ACTIVE');
+  const source=html.toString('utf8');
+  gate(Buffer.from(source,'utf8').equals(html),'INVALID_UTF8_INPUT');
+  await page.setContent(source,{waitUntil:'domcontentloaded',timeout:8000});
 }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BYTES = 32 * 1024 * 1024;
@@ -99,11 +109,12 @@ export async function runMatrix(html,plan,playwright){
   const records=[];
   for(const engine of plan.engines){
     const {origin,document}=documentForEngine(engine);
+    const bootstrap=engine==='firefox';
     const browser=await playwright[engine].launch({headless:true,...(engine==='chromium'?{args:['--disable-quic','--disable-background-networking','--dns-prefetch-disable','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']}:{})});
     try{
       for(const v of plan.viewports)for(const scenario of plan.scenarios){
         const record={engine,browserVersion:browser.version(),viewport:v,scenario:scenario.id,status:'FAIL',completedSteps:0,blockedRequests:0,blockedWebSockets:0,pageErrors:0,unexpectedPopups:0,unexpectedDownloads:0};
-        const context=await browser.newContext({viewport:{width:v.width,height:v.height},reducedMotion:v.reducedMotion,offline:true,serviceWorkers:'block',acceptDownloads:false});
+        const context=await browser.newContext({viewport:{width:v.width,height:v.height},reducedMotion:v.reducedMotion,offline:!bootstrap,serviceWorkers:'block',acceptDownloads:false});
         context.setDefaultTimeout(4000);
         let served=0;
         let stage='new-page';
@@ -116,7 +127,7 @@ export async function runMatrix(html,plan,playwright){
           stage='http-routing';
           await context.route('**/*',async route=>{
             const req=route.request();
-            if(isInitialDocumentRequest(req,page.mainFrame(),served,document)){served++;await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:html});}
+            if(isInitialDocumentRequest(req,page.mainFrame(),served,document)){served++;await route.fulfill({status:200,contentType:'text/html; charset=utf-8',body:bootstrap?FIREFOX_BOOTSTRAP:html});}
             else{record.blockedRequests++;await route.abort('blockedbyclient');}
           });
           stage='websocket-routing';
@@ -124,6 +135,7 @@ export async function runMatrix(html,plan,playwright){
           stage='initial-navigation';
           const response=await page.goto(document+scenario.hash,{waitUntil:'domcontentloaded',timeout:8000});
           gate(served===1&&response?.status()===200,'DOCUMENT_NOT_RENDERED');
+          if(bootstrap){stage='offline-populate';await populateOfflineDocument(context,page,html);}
           stage='offline-and-readiness';
           gate(await page.evaluate(()=>navigator.onLine===false),'OFFLINE_STATE_NOT_ACTIVE');
           await page.locator(scenario.ready).waitFor({state:'visible'});

@@ -24,6 +24,7 @@ jobs:
           repository: Yolol100/Checklist
           ref: 25bf9fd8ccefdd06cb4e7adf36e3ab332c76b854
           path: .migration-upstream-checklist
+          persist-credentials: false
       - name: Vendor exact compatibility runtime
         shell: bash
         run: |

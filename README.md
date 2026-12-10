@@ -123,3 +123,5 @@ I am **Andrew Baeten**, a WordPress Developer & Web Designer with **10 years of 
 ## License
 
 This repository currently has no open-source license. Reuse, distribution or derivative works are not permitted without explicit permission from the copyright holder.
+
+<!-- Temporary administrator CI enforcement canary; do not merge. -->

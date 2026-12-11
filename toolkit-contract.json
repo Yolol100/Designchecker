@@ -61,7 +61,7 @@
     },
     {
       "id": "private-owner-lead-ux",
-      "version": "1",
+      "version": "1.1",
       "trigger_when": "complete owner-requested 100/200/300 verified private lead cohort after technical evidence",
       "outputs": [
         "private Google Sheets OpportunityAudits and only anonymous aggregate counts"
@@ -112,6 +112,7 @@
     "MCP packages may exist as optional adapters but are never required for the direct GitHub route.",
     "Automated accessibility signals are not a WCAG conformance claim.",
     "Client-target post-update health evidence must never be persisted by a public Designchecker workflow run; GitHub-hosted client checks must use the reusable workflow from a private caller, while public pull-request validation uses fixture-only targets.",
+    "Shared headless preparation installs only the locked Chromium shell, retains the complete system dependency gate, records duration, and verifies a local mobile and desktop fixture before any private target access.",
     "Owner lead UX checks run only from a verified Leadscanner workflow, inside a pinned reusable Designchecker workflow with GET/HEAD-only browser, DNS-pinned public proxy, robots gate, no screenshot uploads, and private readback; no outreach or paid Ahrefs.",
     "A visible booking link is not proof the booking system works; Google Maps links and reviews are NOT profile/reputation verification, and page UI flags are technical observations requiring specialist and commercial review."
   ]

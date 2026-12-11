@@ -247,7 +247,7 @@ export async function hydrateLazyContentForVisualCapture(page: Page): Promise<Re
 
 export async function withPage<T>(
   target: string,
-  options: { width?: number; height?: number; bypassCSP?: boolean; reducedMotion?: 'reduce' | 'no-preference' } = {},
+  options: { width?: number; height?: number; bypassCSP?: boolean; reducedMotion?: 'reduce' | 'no-preference'; javaScriptEnabled?: boolean; blockServiceWorkers?: boolean } = {},
   run: (page: Page) => Promise<T>
 ): Promise<T> {
   const url = await assertPublicTarget(target);
@@ -257,8 +257,11 @@ export async function withPage<T>(
     const context = await browser.newContext({
       viewport: { width: options.width ?? 1440, height: options.height ?? 1000 },
       reducedMotion: options.reducedMotion ?? 'reduce',
-      bypassCSP: options.bypassCSP ?? false
+      bypassCSP: options.bypassCSP ?? false,
+      javaScriptEnabled: options.javaScriptEnabled ?? true,
+      serviceWorkers: options.blockServiceWorkers ? 'block' : 'allow'
     });
+    if (options.blockServiceWorkers) await context.routeWebSocket('**/*', socket => socket.close());
     const page = await context.newPage();
     await installNetworkGuard(page);
     await navigateReadOnlyPage(page, url.toString());

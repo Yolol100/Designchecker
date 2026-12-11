@@ -44,7 +44,7 @@
         "evidence-baseline"
       ],
       "trigger_when": "Design owns the task and rendered-page evidence can materially change the design decision, risk or acceptance.",
-      "do_not_trigger_when": "Pure strategy/briefing without runtime evidence, explicit Figma/Canva/Product Design/ImageGen output, implementation-only work or independent QA-only acceptance.",
+      "do_not_trigger_when": "Pure strategy/briefing without runtime evidence, explicit Figma/Canva/Product Design/ImageGen output, implementation-only work or QA-only acceptance.",
       "why": "Collect bounded rendered-page evidence for the Design owner without transferring design ownership."
     },
     {
@@ -118,7 +118,7 @@
         "quality-audit"
       ],
       "trigger_when": "Design owns an accessibility-sensitive component/page decision and automated risk signals can change the design decision or acceptance criteria.",
-      "do_not_trigger_when": "The request is a formal WCAG conformance claim or independent browser/AT acceptance; route that acceptance to Website QA.",
+      "do_not_trigger_when": "The request is a formal WCAG conformance claim or browser/AT acceptance with evidence; route that acceptance to Website QA.",
       "why": "Find automated accessibility risks as controlled-runtime support evidence, never as a conformance claim."
     }
   ]

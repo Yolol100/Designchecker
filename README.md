@@ -9,7 +9,7 @@ Designchecker turns manual website QA into a repeatable evidence workflow. It ca
 
 ## What a website team can review
 
-**Before a release:** a developer runs a read-only check against an authorized website. The tool can collect browser errors, visual differences, automated accessibility findings, Lighthouse lab measurements and HTML validation results. A person then reviews the evidence and decides which findings matter.
+**Before a release:** a developer runs a read-only check against an authorized website. The tool can collect browser errors, visual differences, automated accessibility findings, Lighthouse lab measurements and HTML validation results. The authorized executor reviews the evidence and may implement and verify the fix.
 
 **What this means for a client:** fewer invisible surprises at handover and a repeatable way to discuss concrete defects instead of relying only on a quick visual glance. This is a **quality-review workflow**, not a promise of a particular Lighthouse score, WCAG certification or a perfect site.
 
@@ -31,7 +31,7 @@ A website can look correct during a quick manual check while still containing br
 
 ## What a website team gets
 
-Instead of relying on a last-minute visual check, a release reviewer can run the same categories of checks repeatedly and inspect the evidence behind a decision.
+Instead of relying on a last-minute visual check, the release owner can run the same categories of checks repeatedly and inspect the evidence behind a decision.
 
 | Question before launch | Evidence to inspect |
 | --- | --- |
@@ -43,7 +43,7 @@ Instead of relying on a last-minute visual check, a release reviewer can run the
 
 **How to review it:** [Run the checks locally](#quick-technical-review), inspect the [TypeScript engines](src/), then compare the [regression tests](tests/) against their implementation. The current CI results are visible in [GitHub Actions](https://github.com/Yolol100/Designchecker/actions).
 
-**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and a separate review; no example image here is presented as a successful live-site audit.
+**Privacy and honesty:** This repository deliberately does **not** contain client screenshots or run artifacts. A real client QA result needs permission and appropriate evidence-backed checks; the same executor may verify the result. no example image here is presented as a successful live-site audit.
 
 ## Quick code-review route
 

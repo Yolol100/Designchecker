@@ -64,6 +64,8 @@ npm run smoke
 python3 scripts/validate_toolkit_contract.py
 ```
 
+The private lead UX job and CI use `bash scripts/prepare-lead-browser.sh` after installing the locked npm dependencies. It installs only the headless Chromium shell, checks all required system dependencies (installs them when necessary), validates both viewports against a local fixture, and logs elapsed preparation seconds. No cache or external website is used by that preparation fixture.
+
 The default branch contains reusable capability, validators, fixtures and regression tests. Project-specific targets, screenshots and run evidence stay temporary and are not committed to `main`.
 
 ## Architecture

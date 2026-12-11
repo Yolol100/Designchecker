@@ -62,7 +62,30 @@ function sameOfficialHost(original, finalUrl) {
     original.hostname.replace(/^www\./i, '').toLowerCase());
 }
 
-async function inspectOne(browser, input) {
+// Diagnostic labels only: exactly the same navigation acceptance predicate.
+// Never print an observed URL, redirect target, response body or error message.
+export function navigationFailure(original, status, finalUrl) {
+  if (status === null || status === undefined) return 'browser_no_response';
+  if (status !== 200) {
+    if (status === 401) return 'http_401';
+    if (status === 403) return 'http_403';
+    if (status === 429) return 'http_429';
+    if (status >= 400 && status < 500) return 'http_4xx';
+    if (status >= 500 && status < 600) return 'http_5xx';
+    return 'http_other_status';
+  }
+  if (sameOfficialHost(original, finalUrl)) return null;
+  let u;
+  try { u = new URL(String(finalUrl)); } catch { return 'final_url_invalid'; }
+  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password ||
+      u.port || isBlockedHostnameLiteral(u.hostname)) return 'final_url_invalid';
+  if (u.hostname.replace(/^www\./i, '').toLowerCase() !==
+      original.hostname.replace(/^www\./i, '').toLowerCase()) return 'cross_origin';
+  if (u.search || u.hash) return 'final_url_query_or_fragment';
+  return 'final_url_invalid';
+}
+
+async function inspectOne(browser, input, detailedNavigationFailure) {
   const target = validUrl(input.url);
   if (!target) return {key: input.key, status: 'NIET_VERIFIEERBAAR', reason: 'invalid_official_url'};
   try { await assertPublicUrl(target.href, {allowQuery:false}); }
@@ -90,8 +113,10 @@ async function inspectOne(browser, input) {
       await context.routeWebSocket('**/*', route => route.close());
       const page = await context.newPage();
       const response = await page.goto(target.href, {waitUntil:'domcontentloaded', timeout: 20000});
-      if (!response || response.status() !== 200 || !sameOfficialHost(target, page.url())) {
-        return {key: input.key, status: 'NIET_VERIFIEERBAAR', reason: 'http_or_cross_origin'};
+      const failure = navigationFailure(target, response ? response.status() : null, page.url());
+      if (failure) {
+        return {key: input.key, status: 'NIET_VERIFIEERBAAR',
+          reason: detailedNavigationFailure ? failure : 'http_or_cross_origin'};
       }
       const observed = await page.evaluate(({BOOKING_PATTERN, CONTACT_PATTERN}) => {
         const br = new RegExp(BOOKING_PATTERN, 'i');
@@ -146,7 +171,7 @@ async function inspectOne(browser, input) {
   return {key: input.key, ...classifyHomepage({status: 'observed', views})};
 }
 
-export async function auditBatch(entries) {
+export async function auditBatch(entries, {detailedNavigationFailure = false} = {}) {
   if (!Array.isArray(entries) || entries.length < 1 || entries.length > LIMIT ||
       entries.some(x => !x || typeof x.key !== 'string' || x.key.length > 120 ||
                               typeof x.url !== 'string' || x.url.length > 512) ||
@@ -166,7 +191,7 @@ export async function auditBatch(entries) {
     await Promise.all(Array.from({length: Math.min(WORKERS, entries.length)}, async () => {
       while (next < entries.length) {
         const i = next++;
-        output[i] = await inspectOne(browser, entries[i]);
+        output[i] = await inspectOne(browser, entries[i], detailedNavigationFailure);
       }
     }));
     return output;
@@ -183,7 +208,7 @@ async function main() {
     if (input.length > 150000) throw Error('batch_too_large');
   }
   const parsed = JSON.parse(input);
-  const results = await auditBatch(parsed);
+  const results = await auditBatch(parsed, {detailedNavigationFailure: process.argv[2] === '--diagnose-navigation'});
   process.stdout.write(JSON.stringify({results}));
 }
 

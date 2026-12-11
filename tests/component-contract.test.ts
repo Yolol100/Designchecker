@@ -101,7 +101,7 @@ test('scoped search rejects duplicate forms only in the declared search task', (
   assert.equal(assessSearchStates(rows.map(r => r.state==='empty'?{...r, visibleScopedForms:2}:r)).status,'failed');
   assert.equal(assessSearchStates(rows.slice(0,2)).status,'needs_interaction_test');
   assert.equal(assessSearchStates(rows.map(r=>({...r,submittedAndResultVerified:null}))).status,'needs_interaction_test');
-  assert.equal(assessSearchStates([...rows,rows[0]]).status,'failed');
+  assert.equal(assessSearchStates([...rows,rows[0]!]).status,'failed');
 });
 
 test('shared visual/list choices require unique IDs, identical destinations and followed links', () => {
@@ -109,9 +109,9 @@ test('shared visual/list choices require unique IDs, identical destinations and 
   assert.equal(assessSharedChoices(rows,rows,['a','b']).status,'passed');
   assert.equal(assessSharedChoices(rows,rows).status,'needs_interaction_test');
   assert.equal(assessSharedChoices(rows,rows,['a']).status,'needs_interaction_test');
-  assert.equal(assessSharedChoices(rows,[rows[0]],['a']).status,'failed');
-  assert.equal(assessSharedChoices(rows,[rows[0],{id:'b',destination:'/wrong'}],['a','b']).status,'failed');
-  assert.equal(assessSharedChoices(rows,[...rows,rows[0]],['a','b']).status,'failed');
+  assert.equal(assessSharedChoices(rows,[rows[0]!],['a']).status,'failed');
+  assert.equal(assessSharedChoices(rows,[rows[0]!,{id:'b',destination:'/wrong'}],['a','b']).status,'failed');
+  assert.equal(assessSharedChoices(rows,[...rows,rows[0]!],['a','b']).status,'failed');
 });
 
 test('explicit distinct marker contract rejects overlapping measured boxes', () => {

@@ -147,6 +147,7 @@ export function assessDistinctMarkers(rows: MarkerBox[]): ContractVerdict {
   }
   for (let i=0; i<rows.length; i++) for (let j=i+1; j<rows.length; j++) {
     const a=rows[i], b=rows[j];
+    if (!a || !b) { failures.push('invalid_marker_pair'); continue; }
     if (Math.min(a.right,b.right)>Math.max(a.left,b.left) &&
         Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top)) failures.push('marker_overlap_' + a.id + '_' + b.id);
   }

@@ -71,7 +71,7 @@ jobs:
         working-directory: designchecker
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          bash scripts/prepare-lead-browser.sh
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - name: Python for private-source verification

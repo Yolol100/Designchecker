@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyHomepage} from './lead-batch-dom.mjs';
+import {classifyHomepage, navigationFailure} from './lead-batch-dom.mjs';
 
 const view = (name, extra={}) => ({
   name, observed:true, overflow:false, brokenImages:0, ctaCount:1,
@@ -44,4 +44,29 @@ test('public Google Maps link on a business site is not independent profile vali
   ]});
   assert.equal(x.public_google_profile,'LINK_SEEN_NOT_PROFILE_VERIFIED');
   assert.equal(x.google_reviews,'NOT_RUN_GOOGLE_MAPS_SOURCE');
+});
+
+
+test('navigation diagnostic distinguishes HTTP and URL failures without weakening acceptance', () => {
+  const origin = new URL('https://fixture.invalid/');
+  for (const [status, finalUrl, expected] of [
+    [200, 'https://fixture.invalid/', null],
+    [200, 'https://www.fixture.invalid/path', null],
+    [200, 'https://other.invalid/', 'cross_origin'],
+    [200, 'https://fixture.invalid/?token=private', 'final_url_query_or_fragment'],
+    [200, 'https://fixture.invalid/#section', 'final_url_query_or_fragment'],
+    [200, 'https://user@fixture.invalid/', 'final_url_invalid'],
+    [200, 'https://fixture.invalid:8443/', 'final_url_invalid'],
+    [200, 'http://127.0.0.1/', 'final_url_invalid'],
+    [200, 'not a URL', 'final_url_invalid'],
+    [null, 'https://fixture.invalid/', 'browser_no_response'],
+    [401, 'https://fixture.invalid/', 'http_401'],
+    [403, 'https://fixture.invalid/', 'http_403'],
+    [429, 'https://fixture.invalid/', 'http_429'],
+    [404, 'https://fixture.invalid/', 'http_4xx'],
+    [503, 'https://fixture.invalid/', 'http_5xx'],
+    [301, 'https://fixture.invalid/', 'http_other_status']
+  ]) {
+    assert.equal(navigationFailure(origin, status, finalUrl), expected);
+  }
 });

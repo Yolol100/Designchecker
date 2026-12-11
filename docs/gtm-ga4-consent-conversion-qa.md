@@ -1,6 +1,6 @@
 # GTM, GA4 en Consent Mode v2 — veilige website-QA
 
-Status: herbruikbare QA-procedure (2026-11-23). Dit is geen klantconfiguratie, live-runbewijs of automatische productie-GO.
+Optionele technische naslag voor vragen over GTM, GA4 en Consent Mode v2 (2026-11-23). Geen extra standaardprocedure of live-runbewijs.
 Owner: `website-qa-checklist` onder `webactueel-workflow`. Designchecker verzamelt uitsluitend read-only evidence.
 
 ## 1. Nulmeting: containers en cache
@@ -30,9 +30,9 @@ Owner: `website-qa-checklist` onder `webactueel-workflow`. Designchecker verzame
 
 ## 5. Veilig uitvoeren en bewijs
 - Voer **geen echte klantaanvraag, reservering, betaling of testconversie naar live Google Ads** uit. Gebruik sandbox/staging, lokale payloadfixtures, of onderschepte testaanvragen. Onderschepte calls bewijzen geen serverintegratie.
-- Voor elke testcase: target + omgeving + scenario + consentstatus + verwachte eventnaam/count + werkelijke eventnaam/count + request/DOM-bewijs + tijd + PASS/BLOCKED/NOT_RUN.
+- Leg voor de relevante test vast wat verwacht werd en wat werkelijk is waargenomen, inclusief consentstatus en bestemming.
 - Test zowel negatieve paden (mislukking, refresh, direct bezoek, dubbel submit) als positieve paden en desktop/mobiel.
-- Geen productie-GO zonder geverifieerd account, Tag Assistant, consent-update, correcte GA4/Ads-destinations, gededupliceerde successen, onafhankelijke QA en rollback.
+- Geen productie-GO zonder geverifieerd account, Tag Assistant, consent-update, correcte GA4/Ads-destinations, gededupliceerde successen, gerichte QA en rollback.
 
 ## Officiële bronnen (gecontroleerd 2026-11-23)
 - GTM preview: https://support.google.com/tagmanager/answer/6107056

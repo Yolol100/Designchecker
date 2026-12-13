@@ -108,6 +108,8 @@ Designchecker is only an execution/evidence capability. It does not become a sec
 
 ## Evidence boundaries
 
+The existing rendered design inspection now includes bounded WordPress component-path hints within `sourceAssets.wordpressAssetHints`. It recognizes unique same-origin theme and plugin slugs in already-present script and stylesheet/preload references, without extra requests or reporting query values. This supports design and compatibility investigation only; actual installed/active plugins, versions, hosting and vulnerabilities require authenticated inventory or separate authoritative evidence. No inference is made from absent paths.
+
 Automated tools provide signals and reproducible evidence, not guarantees. axe-core does not prove complete WCAG conformance, Lighthouse is lab data, and a visual diff cannot decide whether a design change is desirable. Final release decisions still require human and context-aware review.
 
 ## Project status and support

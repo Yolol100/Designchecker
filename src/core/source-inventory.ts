@@ -95,8 +95,39 @@ export function buildSourceAssetInventory(baseUrl: string, candidates: SourceAss
   };
 }
 
+
+const MAX_COMPONENT_REFERENCES = 200;
+const MAX_COMPONENT_HINTS = 50;
+
+/** Observed same-origin public asset paths only; not an installed-plugin inventory. */
+export function buildWordPressAssetHints(baseUrl: string, references: string[], moreReferences = false) {
+  const origin = new URL(baseUrl).origin;
+  const found = new Map<string, { kind: 'theme' | 'plugin'; slug: string }>();
+  for (const raw of references.slice(0, MAX_COMPONENT_REFERENCES)) {
+    const normalized = normalizeSourceAssetUrl(raw, baseUrl);
+    if (!normalized) continue;
+    const url = new URL(normalized.url);
+    if (url.origin !== origin) continue;
+    const match = /\/wp-content\/(themes|plugins)\/([a-z0-9][a-z0-9_-]{0,79})\/[^/]/.exec(url.pathname);
+    if (!match || !match[2]) continue;
+    const kind = match[1] === 'themes' ? 'theme' : 'plugin';
+    const key = kind + ':' + match[2];
+    if (!found.has(key)) found.set(key, { kind, slug: match[2] });
+  }
+  return {
+    observation: 'same_origin_rendered_asset_path_hints' as const,
+    components: [...found.values()].sort((a, b) => (a.kind + ':' + a.slug).localeCompare(b.kind + ':' + b.slug)).slice(0, MAX_COMPONENT_HINTS),
+    inspectedReferences: Math.min(references.length, MAX_COMPONENT_REFERENCES),
+    truncated: moreReferences || references.length > MAX_COMPONENT_REFERENCES || found.size > MAX_COMPONENT_HINTS,
+    limits: [
+      'These are asset path hints from this page only. No component installation, activation, version, ownership, hosting or vulnerability is verified.',
+      'No extra asset requests; external origins, query values and raw paths are not included in component hints. Unobserved components remain unknown.'
+    ]
+  };
+}
+
 export async function collectSourceAssetInventory(page: Page) {
-  const candidates = await page.evaluate(() => {
+  const captured = await page.evaluate((maxReferences) => {
     const rows: SourceAssetCandidate[] = [];
     const isVisible = (element: Element) => {
       const style = getComputedStyle(element);
@@ -127,7 +158,16 @@ export async function collectSourceAssetInventory(page: Page) {
       }
       if (backgroundCount >= 70) break;
     }
-    return rows;
-  });
-  return buildSourceAssetInventory(page.url(), candidates);
+    const nodes = document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src],link[rel="stylesheet"][href],link[rel="preload"][href]');
+    const references: string[] = [];
+    for (const node of [...nodes].slice(0, maxReferences)) {
+      const raw = node instanceof HTMLScriptElement ? node.src : node.href;
+      references.push(raw.length <= 2048 ? raw : '');
+    }
+    return { rows, references, moreReferences: nodes.length > maxReferences };
+  }, MAX_COMPONENT_REFERENCES);
+  return {
+    ...buildSourceAssetInventory(page.url(), captured.rows),
+    wordpressAssetHints: buildWordPressAssetHints(page.url(), captured.references, captured.moreReferences)
+  };
 }

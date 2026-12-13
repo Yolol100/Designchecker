@@ -111,6 +111,7 @@
     "SEO, Elementor, Leads and Programmeren use their owner repositories rather than this capability.",
     "MCP packages may exist as optional adapters but are never required for the direct GitHub route.",
     "Automated accessibility signals are not a WCAG conformance claim.",
+    "WordPress public component hints reuse existing rendered asset inventory, never infer installed or active plugins, versions, hosting or vulnerability status, and make no extra asset requests.",
     "Client-target post-update health evidence must never be persisted by a public Designchecker workflow run; GitHub-hosted client checks must use the reusable workflow from a private caller, while public pull-request validation uses fixture-only targets.",
     "Shared headless preparation installs only the locked Chromium shell, retains the complete system dependency gate, records duration, and verifies a local mobile and desktop fixture before any private target access.",
     "Owner lead UX checks run only from a verified Leadscanner workflow, inside a pinned reusable Designchecker workflow with GET/HEAD-only browser, DNS-pinned public proxy, robots gate, no screenshot uploads, and private readback; no outreach or paid Ahrefs.",

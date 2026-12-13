@@ -29,7 +29,7 @@ De ontvangende Skill interpreteert het bewijs. Website QA blijft eigenaar van ac
 - `Yolol100/Leadscanner` — bedrijfsontdekking, officiële bronverificatie en privéregisters. De controller kan aanvullend visueel bewijs bij Design aanvragen; Designchecker heeft geen eigen leadkwalificatie- of verkooproute.
 - `Yolol100/wordpressconnector` — live WordPress read/write/rollback.
 
-Alleen `Yolol100/Checklist` is een consolidatiekandidaat. Die route blijft actief totdat Designchecker aantoonbaar dezelfde raw evidence, formele manifestfinalisatie, privacyguards, request/run-correlatie en Website-QA-acceptatie levert. Zie `CHECKLIST-MIGRATION.md`.
+De Website-QA-adapter `checklist` draait na bewezen compatibility/evidence-parity en controllercutover in `Yolol100/Designchecker`. `Yolol100/Checklist` blijft uitsluitend beschikbaar voor expliciete rollback, met de bevroren migratiebron en herstelroute behouden. De resterende regressie-, afhankelijkheids- en rollbackpoorten voor archivering staan in [Checklist #31](https://github.com/Yolol100/Checklist/issues/31). De acceptatie betreft het controlled-runtime compatibility/evidence-contract, niet een website- of productie-Go. Zie [CHECKLIST-MIGRATION.md](CHECKLIST-MIGRATION.md).
 
 ## Lagen
 

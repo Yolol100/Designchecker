@@ -310,6 +310,7 @@ export async function inspectDesign(target: string, owner: Owner = 'design', too
       ...(unusableRender ? ['Controlled render contains insufficient meaningful visible content after a bounded hydration retry; treat page-level visual evidence as unverified and do not infer a prospect site problem from the empty render.'] : []),
       'Rendered-page inspection plus official-site JSON-LD identity-link inspection only.',
       'Source asset evidence is bounded, query-redacted and not a complete site crawl, media license or WordPress attachment identity.',
+      'WordPress asset component hints are public same-origin path observations only, not installed/active plugin, theme, version, host or security evidence.' ,
       'Social candidates may come from visible rendered anchors or Organization-like JSON-LD sameAs values whose url/@id resolves to the inspected site. Visiting the linked profile is still required to verify current public activity.',
       'Booking route candidates use existing visible links only, require manual URL/flow verification and never submit a booking, payment or form.',
       'Does not prove usability, conversion uplift, WCAG conformance, or correct behavior on all states/devices.'

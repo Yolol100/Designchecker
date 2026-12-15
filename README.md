@@ -66,6 +66,8 @@ python3 scripts/validate_toolkit_contract.py
 
 The private lead UX job and CI use `bash scripts/prepare-lead-browser.sh` after installing the locked npm dependencies. It installs only the headless Chromium shell, checks all required system dependencies (installs them when necessary), validates both viewports against a local fixture, and logs elapsed preparation seconds. No cache or external website is used by that preparation fixture.
 
+An explicitly authorized historical lead cohort can reuse its previously verified records and existing technical evidence through the pinned private lead UX workflow. The Design-owned job runs only missing browser observations, retains the SEO and robots gates, and uses the existing private append-only writer. No lead discovery, client-site mutations or client evidence in public GitHub logs.
+
 The default branch contains reusable capability, validators, fixtures and regression tests. Project-specific targets, screenshots and run evidence stay temporary and are not committed to `main`.
 
 ## Architecture

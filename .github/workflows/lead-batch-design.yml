@@ -6,6 +6,11 @@ on:
       lead_goal:
         required: true
         type: string
+      source_run:
+        description: Optional exact prior verified Leadscanner run for standalone audit
+        required: false
+        type: string
+        default: ''
       designchecker_ref:
         description: Immutable Designchecker source commit
         required: true
@@ -36,10 +41,11 @@ jobs:
       github.event.issue.number == 1720 &&
       !github.event.issue.pull_request &&
       github.event.comment.user.login == 'Yolol100' &&
-      startsWith(github.event.comment.body, 'LEADS_CHAT_V2:VERIFIED_GOAL_') &&
+      ((inputs.source_run == '' && startsWith(github.event.comment.body, 'LEADS_CHAT_V2:VERIFIED_GOAL_')) ||
+       (inputs.source_run != '' && startsWith(github.event.comment.body, 'LEADS_CHAT_V2:AUDIT_EXISTING_'))) &&
       contains(fromJSON('["100","200","300"]'), inputs.lead_goal)
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 350
     steps:
       - name: Checkout immutable UX capability
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -84,8 +90,13 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/leadscanner/scripts:${{ github.workspace }}/seochecker/scripts:${{ github.workspace }}/designchecker/scripts
           EXPECTED_LEAD_GOAL: ${{ inputs.lead_goal }}
+          EXPECTED_SOURCE_RUN: ${{ inputs.source_run }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           LEAD_REGISTRY_SERVICE_ACCOUNT_JSON: ${{ secrets.LEAD_REGISTRY_SERVICE_ACCOUNT_JSON }}
         run: |
           python3 -m py_compile designchecker/scripts/lead_batch_design.py
-          python3 designchecker/scripts/lead_batch_design.py
+          if [ -n "$EXPECTED_SOURCE_RUN" ]; then
+            python3 designchecker/scripts/lead_existing_ux.py
+          else
+            python3 designchecker/scripts/lead_batch_design.py
+          fi

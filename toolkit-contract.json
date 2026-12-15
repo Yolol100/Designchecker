@@ -62,7 +62,7 @@
     {
       "id": "private-owner-lead-ux",
       "version": "1.1",
-      "trigger_when": "complete owner-requested 100/200/300 verified private lead cohort after technical evidence",
+      "trigger_when": "complete owner-requested 100/200/300 verified private lead cohort, including an explicitly requested historical cohort, after technical evidence",
       "outputs": [
         "private Google Sheets OpportunityAudits and only anonymous aggregate counts"
       ]

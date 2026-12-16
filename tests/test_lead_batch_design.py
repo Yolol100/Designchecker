@@ -6,8 +6,10 @@ from lead_batch_design import GOALS, robots_gate, merge_reports
 
 
 class PrivateLeadUXTests(unittest.TestCase):
-    def test_goal_support_explicit_100_200_300(self):
-        self.assertEqual(GOALS,{100,200,300})
+    def test_goal_support_explicit_15_and_100_200_300(self):
+        self.assertEqual(GOALS,{15,100,200,300})
+        self.assertNotIn(14,GOALS)
+        self.assertNotIn(16,GOALS)
         self.assertNotIn(1000,GOALS)
 
     def test_robots_fail_closed(self):

@@ -13,6 +13,10 @@ def record(key, confirmed):
 
 
 class HistoricalUXTests(unittest.TestCase):
+    def test_workflow_gate_allows_only_supported_existing_cohort_sizes(self):
+        from pathlib import Path
+        workflow = Path(".github/workflows/lead-batch-design.yml").read_text(encoding="utf-8")
+        self.assertIn("contains(fromJSON('[\"15\",\"100\",\"200\",\"300\"]'), inputs.lead_goal)", workflow)
     def test_failed_seo_blocks_robots_and_browser(self):
         robots, browser, row = Mock(), Mock(), Mock(return_value=["fixture"])
         result = observe_ux([record("key", False)], RUN, robots, browser, merge_reports, row)

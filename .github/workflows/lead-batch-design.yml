@@ -43,7 +43,7 @@ jobs:
       github.event.comment.user.login == 'Yolol100' &&
       ((inputs.source_run == '' && startsWith(github.event.comment.body, 'LEADS_CHAT_V2:VERIFIED_GOAL_')) ||
        (inputs.source_run != '' && startsWith(github.event.comment.body, 'LEADS_CHAT_V2:AUDIT_EXISTING_'))) &&
-      contains(fromJSON('["100","200","300"]'), inputs.lead_goal)
+      contains(fromJSON('["15","100","200","300"]'), inputs.lead_goal)
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:

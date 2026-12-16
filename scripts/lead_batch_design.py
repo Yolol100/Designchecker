@@ -13,7 +13,7 @@ from urllib.robotparser import RobotFileParser
 
 CHECKER = "design-ux-v1"
 BOT = "WebactueelDesignchecker"
-GOALS = frozenset({100, 200, 300})
+GOALS = frozenset({15, 100, 200, 300})
 ALLOWED = frozenset({"BEVESTIGD", "NIET_VERIFIEERBAAR", "NOT_RUN"})
 
 

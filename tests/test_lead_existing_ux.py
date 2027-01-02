@@ -17,6 +17,14 @@ class HistoricalUXTests(unittest.TestCase):
         from pathlib import Path
         workflow = Path(".github/workflows/lead-batch-design.yml").read_text(encoding="utf-8")
         self.assertIn("contains(fromJSON('[\"15\",\"100\",\"200\",\"300\"]'), inputs.lead_goal)", workflow)
+    def test_legacy_workflow_uses_only_verified_vendored_seo(self):
+        from pathlib import Path
+        workflow = Path(".github/workflows/lead-batch-design.yml").read_text(encoding="utf-8")
+        self.assertNotIn("repository: Yolol100/seochecker", workflow)
+        self.assertIn('SEO_SOURCE_REF: ${{ inputs.seochecker_ref }}', workflow)
+        self.assertIn('python3 leadscanner/vendor/seochecker/verify.py "$SEO_SOURCE_REF"', workflow)
+        self.assertIn("/leadscanner/vendor/seochecker/scripts", workflow)
+
     def test_failed_seo_blocks_robots_and_browser(self):
         robots, browser, row = Mock(), Mock(), Mock(return_value=["fixture"])
         result = observe_ux([record("key", False)], RUN, robots, browser, merge_reports, row)
